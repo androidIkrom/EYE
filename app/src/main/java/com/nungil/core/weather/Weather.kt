@@ -1,6 +1,7 @@
 package com.nungil.core.weather
 
 import com.nungil.contract.Lang
+import com.nungil.core.lang.Uz
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
@@ -76,6 +77,16 @@ object WeatherPhrases {
             Sky.SNOW -> "눈"
             Sky.STORM -> "뇌우"
         }
+        Lang.UZ -> when (sky) {
+            Sky.CLEAR -> "Ochiq"
+            Sky.PARTLY_CLOUDY -> "Biroz bulutli"
+            Sky.CLOUDY -> "Bulutli"
+            Sky.FOG -> "Tuman"
+            Sky.DRIZZLE -> "Mayda yomg‘ir"
+            Sky.RAIN -> "Yomg‘ir"
+            Sky.SNOW -> "Qor"
+            Sky.STORM -> "Momaqaldiroq"
+        }
     }
 
     /** The label: "18° Cloudy" / "18° 흐림". */
@@ -96,6 +107,12 @@ object WeatherPhrases {
                 append("오늘 날씨: 지금 ${today.nowC}도, $sky. 최고 ${today.highC}도, 최저 ${today.lowC}도.")
                 today.rainChance?.let { append(" 비 올 확률은 ${it}퍼센트예요.") }
                 if (old) append(" ${hours}시간 전 정보예요.")
+            }
+            Lang.UZ -> buildString {
+                append("Bugun: hozir ${Uz.signed(today.nowC)} daraja, ${sky.lowercase()}. ")
+                append("Eng yuqori ${Uz.signed(today.highC)}, eng past ${Uz.signed(today.lowC)} daraja.")
+                today.rainChance?.let { append(" Yog‘ingarchilik ehtimoli $it foiz.") }
+                if (old) append(" Bu $hours soat oldingi ma’lumot.")
             }
         }
     }

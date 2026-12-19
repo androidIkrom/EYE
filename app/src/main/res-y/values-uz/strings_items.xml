@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner Y. Saved cars and objects. -->
+<resources>
+    <string name="item_add_title_car">Bu mashinani nima deb ataymiz?</string>
+    <string name="item_add_title_object">Buni nima deb ataymiz?</string>
+    <string name="item_add_subtitle">Masalan: sumkam, dadamning mashinasi. Keyin kamerani unga qarating.</string>
+    <string name="item_add_hint">Nomi</string>
+    <string name="item_add_ask">Uni nima deb atay?</string>
+    <string name="item_add_start">Boshlash</string>
+    <string name="item_add_need_name">Avval nomini ayting.</string>
+    <string name="item_add_confirm">%1$s. To‘g‘rimi?</string>
+    <string name="item_add_again">Nomini yana ayting.</string>
+    <string name="item_add_taken">%1$s allaqachon saqlangan. Qayta o‘rgatish uchun almashtir deng yoki boshqa nom ayting.</string>
+    <string name="item_add_yes">Ha, boshla</string>
+    <string name="item_add_replace">Almashtirish va boshlash</string>
+    <string name="item_add_other">Boshqa nom</string>
+
+    <string name="item_enroll_title">O‘rganilmoqda: %1$s</string>
+    <string name="item_enroll_start">Boshlash</string>
+    <string name="item_enroll_pause">To‘xtatib turish</string>
+    <string name="item_enroll_yes">Ha, shu</string>
+    <string name="item_enroll_no">Yo‘q, bu emas</string>
+    <string name="item_enroll_resume">Davom etish</string>
+    <string name="item_enroll_model_missing">Bu telefonda narsalarni tanib bo‘lmaydi.</string>
+    <string name="item_enroll_progress">Jarayon</string>
+
+    <string name="item_find">Uni topish</string>
+    <string name="item_rename">Nomini o‘zgartirish</string>
+    <string name="item_delete">O‘chirish</string>
+    <string name="item_photo">%1$s surati</string>
+    <string name="item_rename_title">Yangi nom</string>
+    <string name="item_rename_speak">Aytish</string>
+    <string name="item_ok">Saqlash</string>
+    <string name="item_cancel">Bekor qilish</string>
+    <string name="item_delete_confirm">O‘chirish uchun yana bosing</string>
+    <string name="item_delete_tap_again">Tasdiqlash uchun o‘chirish tugmasini yana bosing.</string>
+    <string name="item_deleted">O‘chirildi.</string>
+    <string name="item_renamed">Yangi nom: %1$s.</string>
+    <string name="item_delete_again">Tasdiqlash uchun yana o‘chir deng.</string>
+    <string name="item_not_found">Bu narsa endi saqlanganlar orasida yo‘q.</string>
+</resources>

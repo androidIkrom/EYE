@@ -339,6 +339,7 @@ object VoiceCommandParser {
     }
 
     private fun language(s: Said): VoiceCommand? = when {
+        s.has("uzbek") -> VoiceCommand.SetLanguage(Lang.UZ)
         s.has("korean") || s.ko("한국어", "한국말") -> VoiceCommand.SetLanguage(Lang.KO)
         s.has("english") || s.ko("영어") -> VoiceCommand.SetLanguage(Lang.EN)
         else -> null

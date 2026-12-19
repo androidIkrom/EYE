@@ -54,7 +54,7 @@ object CommandRouter {
     }
 }
 
-enum class LanguageChoice { SYSTEM, ENGLISH, KOREAN }
+enum class LanguageChoice { SYSTEM, ENGLISH, KOREAN, UZBEK }
 
 /** Maps the Settings language choice to AppCompat per-app locale tags and back. */
 object AppLanguage {
@@ -62,14 +62,18 @@ object AppLanguage {
         LanguageChoice.SYSTEM -> ""
         LanguageChoice.ENGLISH -> "en"
         LanguageChoice.KOREAN -> "ko"
+        LanguageChoice.UZBEK -> "uz"
     }
 
     /** [appLocaleTag] is the first per-app locale, or null/empty when the app follows the phone. */
     fun choiceOf(appLocaleTag: String?): LanguageChoice = when {
         appLocaleTag.isNullOrEmpty() -> LanguageChoice.SYSTEM
-        Lang.fromTag(appLocaleTag) == Lang.KO -> LanguageChoice.KOREAN
-        else -> LanguageChoice.ENGLISH
+        else -> forLang(Lang.fromTag(appLocaleTag))
     }
 
-    fun forLang(lang: Lang): LanguageChoice = if (lang == Lang.KO) LanguageChoice.KOREAN else LanguageChoice.ENGLISH
+    fun forLang(lang: Lang): LanguageChoice = when (lang) {
+        Lang.EN -> LanguageChoice.ENGLISH
+        Lang.KO -> LanguageChoice.KOREAN
+        Lang.UZ -> LanguageChoice.UZBEK
+    }
 }

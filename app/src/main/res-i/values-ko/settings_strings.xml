@@ -23,6 +23,8 @@
     <string name="settings_language_system">휴대폰 설정</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_korean">한국어</string>
+    <string name="settings_language_uzbek">O‘zbekcha</string>
+    <string name="settings_uzbek_voice">우즈베크어 음성 설치</string>
     <string name="settings_high_contrast">고대비 화면</string>
     <string name="settings_voice_guide">터치하면 읽어주기</string>
     <string name="settings_clock_directions">시계 방향으로 말하기</string>

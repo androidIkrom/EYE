@@ -52,6 +52,7 @@ import com.nungil.core.walk.LatLon
 import com.nungil.core.walk.Navigator
 import com.nungil.core.walk.Place
 import com.nungil.core.walk.PlaceNames
+import com.nungil.core.walk.PlacesCodec
 import com.nungil.core.walk.PlaceQuery
 import com.nungil.core.walk.RerouteGate
 import com.nungil.core.walk.RoutePhrases
@@ -568,7 +569,10 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private fun heard(place: String): List<String> = (activity as? MainActivity)?.heardPlaces(place) ?: listOf(place)
 
     private fun savedLike(heard: List<String>): List<Place> =
-        places.all().filter { p -> heard.any { p.name.contains(it, ignoreCase = true) || it.contains(p.name, ignoreCase = true) } }
+        places.all().filter { p ->
+            // Home is saved once, under the name of the language it was saved in.
+            heard.any { PlacesCodec.holds(p.name, it) || PlaceNames.isHome(p.name) && PlaceNames.isHome(it) }
+        }
 
     /**
      * Finds what was heard and reads it out ([confirm]). Place names come out of the recognizer wrong
@@ -611,7 +615,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             // search service allows few a day, and a test with five to ten per phrase used them all up.
             fun known(name: String): Place? = all.firstOrNull { it.name == name }
                 ?: src.geocodeFar(name, here).minByOrNull { metres(it) }?.takeIf { metres(it) <= FAR_KM * 1000 }
-            val ranked = PlaceNames.ranked(heard, all.map { it.name } + PlaceNames.KNOWN)
+            val ranked = PlaceNames.ranked(heard, all.map { it.name } + PlaceNames.known(here), here)
             val same = ranked.filter { it.second == 0 }.take(1).mapNotNull { known(it.first) }
             var literal = emptyList<Place>()
             for (query in heard.take(if (same.isEmpty()) MAX_QUERIES else 1)) {
@@ -682,11 +686,11 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         if (!onGoSearch()) return false
         // "Go save" and "Save" were Seoul (the logs) and opened the Saved screen in the middle of Go.
         val place = t.replace(Regex("^(?:go|goto)\\s+(?:to\\s+)?", RegexOption.IGNORE_CASE), "")
-        val taken = PlaceNames.isHome(t) || places.all().any { it.name.equals(t, ignoreCase = true) } || PlaceNames.alias(place) != null ||
+        val taken = PlaceNames.isHome(t) || places.all().any { it.name.equals(t, ignoreCase = true) } || PlaceNames.alias(place, location.last) != null ||
             // "Bus stop" has "stop" in it and "clinic" is no command: both are places here.
             PlaceQuery.of(place).kind != null && !place.startsWith("stop", ignoreCase = true)
         if (!taken) return false
-        binding.walkingGoQuery.setText(PlaceNames.alias(place) ?: t)
+        binding.walkingGoQuery.setText(PlaceNames.alias(place, location.last) ?: place)
         searchPlaces(place, heard(place))
         return true
     }
@@ -698,7 +702,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     fun placeWords(): List<String> {
         if (!expectsPlace()) return emptyList()
         val nearby = location.last?.let { NearbyStore.loaded?.names(it, MAX_NEARBY_WORDS) }.orEmpty()
-        return (places.all().map { it.name } + nearby.ifEmpty { PlaceNames.KNOWN }).distinct()
+        return (places.all().map { it.name } + nearby.ifEmpty { PlaceNames.known(location.last) }).distinct()
     }
 
     /** Step 1: a "Where to?" screen. Camera hidden, warnings quiet, a big Go button at the bottom. */

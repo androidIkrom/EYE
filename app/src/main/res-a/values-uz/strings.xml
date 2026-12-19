@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner A. Resource name prefixes owned by A: scan_, walk_, detector_, color_ -->
+<resources>
+    <string name="scan_title_full">Atrofga qarash</string>
+    <string name="scan_subtitle_full">Telefonni tik ushlang va sekin to‘liq aylaning.</string>
+    <string name="scan_title_live">Jonli skaner</string>
+    <string name="scan_subtitle_live">Telefonni atrofga qarating. Topganlarimni aytib turaman.</string>
+    <string name="scan_start">Boshlash</string>
+    <string name="scan_stop">To‘xtatish</string>
+    <string name="scan_view_text">Matnni ko‘rish</string>
+    <string name="scan_switch_camera">Kamerani almashtirish</string>
+    <string name="scan_preview_description">Kamera tasviri</string>
+    <string name="scan_log_title">Aytganlarim</string>
+    <string name="scan_log_empty">Hali hech narsa yo‘q.</string>
+    <string name="scan_permission_title">Kamera kerak</string>
+    <string name="scan_permission_body">Atrofingizda nima borligini ko‘rish uchun kameraga ruxsat bering.</string>
+    <string name="scan_permission_allow">Kameraga ruxsat berish</string>
+    <string name="scan_open_settings">Sozlamalarni ochish</string>
+
+</resources>

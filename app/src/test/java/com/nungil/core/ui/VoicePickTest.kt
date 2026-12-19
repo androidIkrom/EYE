@@ -38,4 +38,11 @@ class VoicePickTest {
         assertNull(VoicePick.choose(Lang.EN, LangSupport.MISSING_DATA).notice)
         assertEquals(Lang.EN, VoicePick.choose(Lang.EN, LangSupport.NOT_SUPPORTED).speak)
     }
+
+    @Test fun uzbekSpeaksThroughRhVoiceAndFallsBackToEnglishWithAWord() {
+        assertEquals(VoicePick.RHVOICE, VoicePick.engine(Lang.UZ))
+        assertEquals(null, VoicePick.engine(Lang.EN))
+        assertEquals(VoiceChoice(Lang.UZ, null), VoicePick.choose(Lang.UZ, LangSupport.AVAILABLE))
+        assertEquals(VoiceChoice(Lang.EN, VoicePick.UZBEK_VOICE_MISSING), VoicePick.choose(Lang.UZ, LangSupport.NOT_SUPPORTED))
+    }
 }

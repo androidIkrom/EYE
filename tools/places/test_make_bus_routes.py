@@ -11,8 +11,17 @@ def route(number="12", name="Koylik Dehkan Bazaar – Kushbegi District", week="
 class MakeBusRoutes(unittest.TestCase):
     def test_a_row(self):
         line = m.row(route(), {"Yonalishnomi": " Qo‘yliq dehqon bozori  -  Qushbegi mavzesi "})
-        self.assertEqual("12\tKoylik Dehkan Bazaar\tKushbegi District\tQo‘yliq dehqon bozori Qushbegi mavzesi"
+        self.assertEqual("12\tKoylik Dehkan Bazaar\tKushbegi District\tQo‘yliq dehqon bozori - Qushbegi mavzesi"
                          "\t05:15-22:56\t06:00-22:24\t06:00-22:13\t11-13", line)
+
+    def test_uzbek_names_keep_their_two_ends_apart(self):
+        for name, expected in (
+            ("Yunusobod mavzesi 9-daha- Mashinasozlar metrosi", "Yunusobod mavzesi 9-daha - Mashinasozlar metrosi"),
+            (" Chorsu metrosi  -  Farhod bozori   -", "Chorsu metrosi - Farhod bozori"),
+            (" Ibn Sino 1-mavzesi    Yunusobod mavzesi 17-daha", "Ibn Sino 1-mavzesi - Yunusobod mavzesi 17-daha"),
+            ("INDEX savdo majmuasi Bobur maydoni", "INDEX savdo majmuasi Bobur maydoni"),
+        ):
+            self.assertEqual(expected, m.uzbek_name(name))
 
     def test_the_cyrillic_t_becomes_latin(self):
         self.assertTrue(m.row(route(number="13Т"), {"Yonalishnomi": ""}).startswith("13T\t"))

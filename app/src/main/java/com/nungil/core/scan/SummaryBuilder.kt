@@ -53,10 +53,9 @@ object SummaryBuilder {
         // More than one: they share one colour vote (a white and a blue bottle), so no colour is said.
         val group = Group(o.label, o.isName, o.count, mutableListOf(o.color.takeIf { o.count == 1 }))
         val w = Bearings.say(AngleMath.diff(o.angle, 0f), style, lang)
-        return if (lang == Lang.KO) {
-            "$w ${groupText(group, lang, colorsOn, liveKo = true)}"
-        } else {
-            "${groupText(group, lang, colorsOn, liveKo = false)} $w"
+        return when (lang) {
+            Lang.KO -> "$w ${groupText(group, lang, colorsOn, liveKo = true)}"
+            Lang.UZ, Lang.EN -> "${groupText(group, lang, colorsOn, liveKo = false)} $w"
         }
     }
 
@@ -72,15 +71,22 @@ object SummaryBuilder {
         val clauses = bySector.withIndex().filter { it.value.isNotEmpty() }.map { (sector, groups) ->
             sector to groups.map { groupText(it, lang, colorsOn, liveKo = false) }
         }
-        return prefix + if (lang == Lang.KO) koreanSummary(clauses, style) else englishSummary(clauses, style)
+        return prefix + when (lang) {
+            Lang.KO -> koreanSummary(clauses, style)
+            Lang.UZ -> uzbekSummary(clauses, style)
+            Lang.EN -> englishSummary(clauses, style)
+        }
     }
 
     fun coveragePrefix(percent: Int, lang: Lang): String =
-        if (lang == Lang.KO) "방의 ${percent}퍼센트를 살펴봤어요. " else "I scanned $percent percent of the room. "
+        lang.pick("I scanned $percent percent of the room. ", "방의 ${percent}퍼센트를 살펴봤어요. ", "Xonaning $percent foizini ko‘rdim. ")
 
     fun nothingFound(lang: Lang): String =
-        if (lang == Lang.KO) "찾은 물건이 없어요. 밝은 곳에서 천천히 돌아 주세요."
-        else "No objects found. Try better lighting and turn slowly."
+        lang.pick(
+            "No objects found. Try better lighting and turn slowly.",
+            "찾은 물건이 없어요. 밝은 곳에서 천천히 돌아 주세요.",
+            "Hech narsa topilmadi. Yorug‘roq joyda sekinroq aylanib ko‘ring.",
+        )
 
     /** The middle of sector [sector] of four (0 ahead, 1 right, 2 behind, 3 left), as Bearings says it. */
     private fun sectorWords(sector: Int, style: DirectionStyle, lang: Lang): String =
@@ -99,6 +105,12 @@ object SummaryBuilder {
         }
         return parts.joinToString(", ") + " 있어요."
     }
+
+    /** "Atrofingizda: oldinda 3 ta ko‘k stul; o‘ngda qora noutbuk." */
+    private fun uzbekSummary(clauses: List<Pair<Int, List<String>>>, style: DirectionStyle): String =
+        "Atrofingizda: " + clauses.joinToString("; ") { (sector, groups) ->
+            "${sectorWords(sector, style, Lang.UZ)} ${joinUzbek(groups)}"
+        } + "."
 
     private fun groupsIn(objects: List<ObjectSummary>): List<Group> {
         val groups = mutableListOf<Group>()
@@ -121,6 +133,11 @@ object SummaryBuilder {
         val distinct = if (useColor) g.colors.filterNotNull().distinct() else emptyList()
         val single = distinct.singleOrNull()?.takeIf { g.colors.all { c -> c == it } }
         val mixed = if (distinct.size >= 2) distinct else null
+        if (lang == Lang.UZ) {
+            // A noun stays singular after a number: "3 ta ko‘k stul", "4 ta ko‘k, qizil va kulrang stul".
+            val colors = single?.uz ?: mixed?.let { c -> joinUzbek(c.map { it.uz }) }
+            return listOfNotNull(if (g.count == 1) null else "${g.count} ta", colors, LabelNames.name(g.label, Lang.UZ)).joinToString(" ")
+        }
         return if (lang == Lang.KO) {
             val name = LabelNames.name(g.label, Lang.KO)
             val amount = if (liveKo && g.count == 1) "" else " " + KoNumbers.count(g.count, LabelNames.counterKo(g.label))
@@ -145,6 +162,13 @@ object SummaryBuilder {
         0 -> ""
         1 -> items[0]
         else -> items.dropLast(1).joinToString(", ") + " and " + items.last()
+    }
+
+    /** "a", "a va b", "a, b va c". */
+    fun joinUzbek(items: List<String>): String = when (items.size) {
+        0 -> ""
+        1 -> items[0]
+        else -> items.dropLast(1).joinToString(", ") + " va " + items.last()
     }
 
     /** "a", "a와 b", "a, b와 c" with 와/과 chosen by the word before it. */

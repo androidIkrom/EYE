@@ -53,6 +53,8 @@ object SavedVoicePhrases {
     fun ask(targets: List<SavedName>, lang: Lang): String {
         val name = targets.first().name
         return when {
+            targets.size == 1 && lang == Lang.UZ -> "$name o‘chirilsinmi? Tasdiqlash uchun yana o‘chir deng."
+            lang == Lang.UZ -> "$name nomli ${targets.size} ta yozuv bor. Hammasini o‘chirish uchun yana o‘chir deng."
             targets.size == 1 && lang == Lang.KO -> "${Josa.eulReul(name)} 삭제할까요? 한 번 더 삭제라고 말해 주세요."
             targets.size == 1 -> "Delete $name? Say delete again."
             lang == Lang.KO -> "$name 이름이 ${targets.size}개 있어요. 모두 지우려면 한 번 더 삭제라고 말해 주세요."
@@ -62,9 +64,9 @@ object SavedVoicePhrases {
 
     fun deleted(targets: List<SavedName>, lang: Lang): String {
         val name = targets.first().name
-        return if (lang == Lang.KO) "${Josa.eulReul(name)} 삭제했어요." else "$name deleted."
+        return lang.pick("$name deleted.", "${Josa.eulReul(name)} 삭제했어요.", "$name o‘chirildi.")
     }
 
     fun notFound(lang: Lang): String =
-        if (lang == Lang.KO) "저장된 목록에서 그 이름을 찾지 못했어요." else "I could not find that name in Saved."
+        lang.pick("I could not find that name in Saved.", "저장된 목록에서 그 이름을 찾지 못했어요.", "Saqlanganlar orasida bunday nom topilmadi.")
 }

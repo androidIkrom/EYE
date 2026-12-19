@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner Y. Search screens and the camera permission panel shared by all Y camera screens. -->
+<resources>
+    <string name="search_title">Nimani topay?</string>
+    <string name="search_subtitle">Narsani yoki saqlangan nomni ayting yoki yozing.</string>
+    <string name="search_hint">Masalan: sumka, piyola, Ali</string>
+    <string name="search_mic">Nomini aytish</string>
+    <string name="search_suggestions">Takliflar</string>
+    <string name="search_find">Topish</string>
+    <string name="search_read">Matn yoki kodni o‘qish</string>
+    <string name="search_not_understood">Buni bilmayman. Boshqa so‘z bilan ayting.</string>
+
+    <string name="search_camera_title">Qidirilmoqda: %1$s</string>
+    <string name="search_camera_looking">Qidiryapman…</string>
+    <string name="search_stop">To‘xtatish</string>
+    <string name="search_camera_error">Kamera ishlamayapti.</string>
+
+    <string name="search_camera_needed_title">Kamera kerak</string>
+    <string name="search_camera_needed_body">Buning uchun ilova sozlamalarida kameraga ruxsat bering.</string>
+    <string name="search_open_settings">Ilova sozlamalarini ochish</string>
+</resources>

@@ -19,11 +19,11 @@ enum class Phrase {
     MIC_NEEDED,
     MIC_BLOCKED,
     VOICE_UNAVAILABLE,
-    KOREAN_RECOGNITION_MISSING,
+    RECOGNITION_MISSING,
     LISTENING,
 }
 
-/** English and Korean (해요체) text of every shell sentence. */
+/** English, Korean (해요체) and Uzbek text of every shell sentence. */
 object ShellPhrases {
     private val en = mapOf(
         Phrase.NOT_UNDERSTOOD to "I did not understand.",
@@ -41,7 +41,7 @@ object ShellPhrases {
         Phrase.MIC_NEEDED to "Voice commands need the microphone permission.",
         Phrase.MIC_BLOCKED to "The microphone is blocked. Allow it in the app settings.",
         Phrase.VOICE_UNAVAILABLE to "Voice input is not available on this phone.",
-        Phrase.KOREAN_RECOGNITION_MISSING to "Korean speech recognition is not installed, so I will listen in English.",
+        Phrase.RECOGNITION_MISSING to "Speech recognition in your language is not available, so I will listen in English.",
         Phrase.LISTENING to "Listening.",
     )
 
@@ -61,10 +61,33 @@ object ShellPhrases {
         Phrase.MIC_NEEDED to "음성 명령을 쓰려면 마이크 권한이 필요해요.",
         Phrase.MIC_BLOCKED to "마이크가 막혀 있어요. 앱 설정에서 허용해 주세요.",
         Phrase.VOICE_UNAVAILABLE to "이 휴대폰에서는 음성 입력을 쓸 수 없어요.",
-        Phrase.KOREAN_RECOGNITION_MISSING to "한국어 음성 인식이 설치되어 있지 않아서 영어로 들을게요.",
+        Phrase.RECOGNITION_MISSING to "한국어 음성 인식이 설치되어 있지 않아서 영어로 들을게요.",
         Phrase.LISTENING to "듣고 있어요.",
     )
 
-    fun text(phrase: Phrase, lang: Lang): String =
-        (if (lang == Lang.KO) ko else en).getValue(phrase)
+    private val uz = mapOf(
+        Phrase.NOT_UNDERSTOOD to "Tushunmadim.",
+        Phrase.NOT_HERE to "Bu ekranda bunday qilib bo‘lmaydi.",
+        Phrase.OPENING_LIVE_SCAN to "Jonli skaner ochilyapti. Telefonni unga qarating.",
+        Phrase.LANGUAGE_SET to "Til: o‘zbekcha.",
+        Phrase.VOICE_ON to "Ovozli buyruqlar yoqildi. Nima deyish mumkinligini eshitish uchun yordam deng.",
+        Phrase.VOICE_OFF to "Ovozli buyruqlar o‘chirildi.",
+        Phrase.LEARNER_ON to "O‘rganish rejimi yoqildi. Har bir ekranni tushuntiraman.",
+        Phrase.LEARNER_OFF to "O‘rganish rejimi o‘chirildi.",
+        Phrase.CLOCK_DIRECTIONS_ON to "Yo‘nalishlarni soat bo‘yicha aytaman.",
+        Phrase.CLOCK_DIRECTIONS_OFF to "Yo‘nalishlarni so‘z bilan aytaman.",
+        Phrase.NOTHING_TO_REPEAT to "Hali takrorlaydigan gap yo‘q.",
+        Phrase.HELP_GENERAL to "Siz shunday deyishingiz mumkin: atrofga qara, sumkamni top, eng yaqin bekat, saqlanganlar, sozlamalar yoki yordam.",
+        Phrase.MIC_NEEDED to "Ovozli buyruqlar uchun mikrofonga ruxsat kerak.",
+        Phrase.MIC_BLOCKED to "Mikrofon bloklangan. Ilova sozlamalarida ruxsat bering.",
+        Phrase.VOICE_UNAVAILABLE to "Bu telefonda ovozli buyruqlar ishlamaydi.",
+        Phrase.RECOGNITION_MISSING to "O‘zbekcha nutqni tanish ishga tushmadi, shuning uchun inglizcha tinglayman.",
+        Phrase.LISTENING to "Tinglayapman.",
+    )
+
+    fun text(phrase: Phrase, lang: Lang): String = when (lang) {
+        Lang.EN -> en
+        Lang.KO -> ko
+        Lang.UZ -> uz
+    }.getValue(phrase)
 }

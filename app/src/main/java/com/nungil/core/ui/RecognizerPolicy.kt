@@ -10,7 +10,7 @@ data class ListenDecision(val action: ListenAction, val delayMs: Long, val rebui
  * Keeps the always-on microphone alive the whole time the app is open: listen again almost at once
  * after every phrase and every silence (the app never waits for its own speech to end; barge-in and
  * echo filtering in [VoiceBargeIn] handle that), rebuild a stuck recognizer after 3 real errors in a
- * row, stop on a permission error, and fall back to English once when Korean recognition is missing.
+ * row, stop on a permission error, and fall back to English once when Korean or Uzbek recognition is missing.
  */
 class RecognizerPolicy {
     private var errorsInARow = 0
@@ -27,7 +27,7 @@ class RecognizerPolicy {
     fun afterError(code: Int, wanted: Lang): ListenDecision {
         if (code == ERROR_INSUFFICIENT_PERMISSIONS) return ListenDecision(ListenAction.STOP_NO_PERMISSION, 0, false)
         val languageMissing = code == ERROR_LANGUAGE_NOT_SUPPORTED || code == ERROR_LANGUAGE_UNAVAILABLE
-        if (languageMissing && wanted == Lang.KO && !englishFallback) {
+        if (languageMissing && wanted != Lang.EN && !englishFallback) {
             englishFallback = true
             errorsInARow = 0
             return ListenDecision(ListenAction.FALL_BACK_TO_ENGLISH, DELAY_AFTER_ERROR_MS, rebuild = true)
@@ -42,7 +42,7 @@ class RecognizerPolicy {
         return ListenDecision(ListenAction.RETRY, DELAY_AFTER_ERROR_MS, rebuild)
     }
 
-    /** Recognition language: what the user chose, unless Korean recognition turned out to be missing. */
+    /** Recognition language: what the user chose, unless its recognition turned out to be missing. */
     fun language(wanted: Lang): Lang = if (englishFallback) Lang.EN else wanted
 
 

@@ -258,7 +258,25 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/settings_language_korean" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/settings_language_uzbek"
+                        style="@style/Widget.Nungil.Toggle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/settings_language_uzbek" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/settings_uzbek_voice"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="56dp"
+                    android:text="@string/settings_uzbek_voice"
+                    android:visibility="gone" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/settings_high_contrast"

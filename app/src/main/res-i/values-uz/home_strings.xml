@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Home and scan menu. -->
+<resources>
+    <string name="home_greeting">Salom</string>
+    <string name="home_headline">Qanday yordam beray?</string>
+    <string name="home_full_scan_title">Atrofga qarash</string>
+    <string name="home_full_scan_subtitle">Bir marta aylaning va atrofingizda nima borligini eshiting</string>
+    <string name="home_search_title">Narsani topish</string>
+    <string name="home_search_subtitle">Unga qaratganingiz sari signal tezlashadi</string>
+    <string name="home_saved_title">Saqlanganlar</string>
+    <string name="home_saved_subtitle">Siz menga o‘rgatgan odamlar va narsalar</string>
+    <string name="home_live_title">Jonli skaner</string>
+    <string name="home_live_subtitle">Kamera topgan narsalarni darhol eshiting</string>
+    <string name="home_go_title">Biror joyga borish</string>
+    <string name="home_go_subtitle">Joyni qidiring va ko‘rsatkich bo‘ylab yuring</string>
+    <string name="home_walk_title">Yurish rejimi</string>
+    <string name="home_walk_subtitle">Yurayotganda to‘siqlar haqida ogohlantiradi</string>
+    <string name="home_history">Tarix</string>
+    <string name="home_settings">Sozlamalar</string>
+    <string name="home_mic_speak">Gapirish</string>
+    <string name="home_mic_asleep">Boshlash uchun “Nigoh” deng</string>
+    <string name="home_mic_turn_on">Ovozli buyruqlarni yoqish</string>
+    <string name="home_mic_turn_off">Ovozli buyruqlarni o‘chirish</string>
+
+    <string name="hub_headline">Atrofga qanday qaray?</string>
+    <string name="hub_subtitle">Telefonni tik ushlang va sekin aylaning.</string>
+    <string name="hub_history_subtitle">Oldingi skanerlarni qayta eshiting</string>
+</resources>

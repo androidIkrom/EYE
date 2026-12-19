@@ -16,7 +16,22 @@ object PlaceNames {
         "Gangnam", "Hongdae", "Itaewon", "Myeongdong", "Jamsil", "Yeouido", "Jongno", "Sinchon", "Dongdaemun",
     )
 
-    private val HOME = setOf("home", "my home", "house", "my house", "집", "우리 집", "내 집", "우리집")
+    private val HOME = setOf("home", "my home", "house", "my house", "집", "우리 집", "내 집", "우리집", "uy", "uyim", "uyimiz")
+
+    /** Cities of Uzbekistan and well-known parts of Tashkent. */
+    val KNOWN_UZ = listOf(
+        "Toshkent", "Samarqand", "Buxoro", "Andijon", "Namangan", "Farg‘ona", "Qo‘qon", "Nukus", "Qarshi", "Termiz", "Navoiy",
+        "Urganch", "Xiva", "Guliston", "Jizzax", "Chirchiq", "Olmaliq", "Angren",
+        "Chorsu", "Chilonzor", "Yunusobod", "Sergeli", "Mirobod", "Olmazor", "Mirzo Ulug‘bek", "Yakkasaroy", "Shayxontohur", "Uchtepa",
+    )
+
+    /** Roughly the country's borders: there "save" is not a mishearing of Seoul. */
+    fun inUzbekistan(at: LatLon?): Boolean = at != null && at.lat in 37.1..45.6 && at.lon in 55.9..73.2
+
+    fun known(at: LatLon?): List<String> = if (inUzbekistan(at)) KNOWN_UZ else KNOWN
+
+    /** [alias] for someone at [at]. */
+    fun alias(heard: String, at: LatLon?): String? = if (inUzbekistan(at)) null else alias(heard)
 
     /** "home" is the user's own saved place, never a search for something called Home. */
     fun isHome(text: String): Boolean = text.trim().trimEnd('.', '!', '?').lowercase() in HOME
@@ -69,8 +84,8 @@ object PlaceNames {
      * written-down mishearing) or 1 (one sound more or one changed in what was heard, at least three
      * sounds), best first. Fewer sounds than the name has do not count: "New York" would be half of the map.
      */
-    fun ranked(heard: List<String>, known: Collection<String>): List<Pair<String, Int>> {
-        val aliased = heard.mapNotNull { alias(it) }.toSet()
+    fun ranked(heard: List<String>, known: Collection<String>, at: LatLon? = null): List<Pair<String, Int>> {
+        val aliased = heard.mapNotNull { alias(it, at) }.toSet()
         val keys = heard.map { key(it) }.filter { it.length >= MIN_KEY }
         return known.distinct().mapNotNull { name ->
             if (name in aliased) return@mapNotNull name to 0

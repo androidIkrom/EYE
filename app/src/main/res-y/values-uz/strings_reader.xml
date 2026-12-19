@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner Y. QR codes, barcodes and printed text. -->
+<resources>
+    <string name="reader_title">Matn o‘qish</string>
+    <string name="reader_subtitle">Kamerani yozuvga, yorliqqa yoki QR kodga qarating.</string>
+    <string name="reader_last">Oxirgi o‘qilgan</string>
+    <string name="reader_nothing">Hali hech narsa o‘qilmadi.</string>
+    <string name="reader_pause">O‘qishni to‘xtatib turish</string>
+    <string name="reader_resume">O‘qishni boshlash</string>
+    <string name="reader_read">O‘qib berish</string>
+    <string name="reader_skip">O‘tkazib yuborish</string>
+    <string name="reader_bus">Bu qaysi avtobus?</string>
+    <string name="reader_bus_title">Qaysi avtobus</string>
+    <string name="reader_bus_subtitle">Kamerani avtobusning old tomonidagi raqamga qarating.</string>
+    <string name="reader_bus_off">Matn o‘qishga qaytish</string>
+</resources>

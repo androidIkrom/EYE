@@ -4,17 +4,20 @@ import com.nungil.contract.DirectionStyle
 import com.nungil.contract.Lang
 import com.nungil.core.ui.Bearings
 import com.nungil.core.lang.Josa
+import com.nungil.core.lang.Uz
 
 /** Everything the search screens say, in both languages (team plan §5). */
 object SearchPhrases {
     fun looking(name: String, lang: Lang): String = when (lang) {
         Lang.EN -> "Looking for $name."
         Lang.KO -> "${Josa.eulReul(name)} 찾고 있어요."
+        Lang.UZ -> "${Uz.cap(Uz.ni(name))} qidiryapman."
     }
 
     fun lost(lang: Lang): String = when (lang) {
         Lang.EN -> "Lost it."
         Lang.KO -> "놓쳤어요."
+        Lang.UZ -> "Yo‘qotdim."
     }
 
     /** Where the target is, as every screen says directions (Bearings): "Cup slightly left.", "Cup at 1 o'clock." */
@@ -23,6 +26,7 @@ object SearchPhrases {
         return when (lang) {
             Lang.EN -> "$name $w."
             Lang.KO -> "${Josa.iGa(name)} $w 있어요."
+            Lang.UZ -> "${Uz.cap(name)} $w."
         }
     }
 
@@ -44,16 +48,19 @@ object SearchPhrases {
     fun unknown(lang: Lang): String = when (lang) {
         Lang.EN -> "I don't know that. Say it another way."
         Lang.KO -> "잘 모르겠어요. 다르게 말해 주세요."
+        Lang.UZ -> "Buni bilmayman. Boshqacha ayting."
     }
 
     /** An item learned the old way (ItemEnrollmentGuide.oldStyle) is not searched: Add object under its name replaces it. */
     fun learnAgain(name: String, lang: Lang): String = when (lang) {
         Lang.EN -> "$name was learned the old way. Add it again under the same name."
         Lang.KO -> "${Josa.eunNeun(name)} 예전 방식으로 배웠어요. 같은 이름으로 다시 추가해 주세요."
+        Lang.UZ -> "$name eski usulda o‘rganilgan. Uni shu nom bilan qaytadan qo‘shing."
     }
 
     fun askWhat(lang: Lang): String = when (lang) {
         Lang.EN -> "What should I find?"
         Lang.KO -> "무엇을 찾을까요?"
+        Lang.UZ -> "Nimani topay?"
     }
 }

@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.nungil.contract.Lang
 import com.nungil.contract.app.Speaker
+import com.nungil.core.ui.LangSupport
 import com.nungil.core.ui.SpeechQueue
 import com.nungil.core.ui.VoiceChoice
 import com.nungil.core.ui.VoicePick
@@ -21,10 +22,10 @@ import java.util.Locale
  *
  * @param wanted the language the user chose (UI language).
  * @param onCaption every phrase, as it starts, for the caption bar.
- * @param onVoiceChoice the voice actually used; a missing Korean voice reports English plus a notice.
+ * @param onVoiceChoice the voice actually used; a missing Korean or Uzbek voice reports English plus a notice.
  */
 class TtsSpeaker(
-    context: Context,
+    private val context: Context,
     private val wanted: () -> Lang,
     private val onCaption: (String) -> Unit,
     private val onVoiceChoice: (VoiceChoice) -> Unit,
@@ -34,7 +35,11 @@ class TtsSpeaker(
 
     private val main = Handler(Looper.getMainLooper())
     private val queue = SpeechQueue { SystemClock.elapsedRealtime() }
-    private val tts = TextToSpeech(context.applicationContext, this)
+
+    /** Uzbek speaks through RHVoice's engine (VoicePick.engine), everything else through the phone's own. */
+    private var ownEngine = VoicePick.engine(wanted()) == null
+    private var tts = engine()
+    private var lastChoice: VoiceChoice? = null
     private var state = State.STARTING
     private var currentId: String? = null
     private var counter = 0
@@ -134,7 +139,16 @@ class TtsSpeaker(
     override fun onInit(status: Int) {
         main.post {
             if (closed) return@post
-            if (status != TextToSpeech.SUCCESS) {
+            val works = status == TextToSpeech.SUCCESS
+            if (!ownEngine && !(works && support(wanted()) == LangSupport.AVAILABLE)) {
+                // RHVoice is missing, or has no Uzbek voice yet, and then perhaps no English one either: the phone's own
+                // engine says so. Never silence.
+                ownEngine = true
+                runCatching { tts.shutdown() }
+                tts = engine()
+                return@post
+            }
+            if (!works) {
                 state = State.FAILED
                 return@post
             }
@@ -144,13 +158,31 @@ class TtsSpeaker(
         }
     }
 
-    /** Re-reads [wanted] and picks the voice; call after the language changes. Main thread. */
-    fun applyLanguage() {
+    private fun engine(): TextToSpeech {
+        val app = context.applicationContext
+        return if (ownEngine) TextToSpeech(app, this) else TextToSpeech(app, this, VoicePick.engine(wanted()))
+    }
+
+    private fun support(lang: Lang): LangSupport = VoicePick.support(
+        runCatching { tts.isLanguageAvailable(Locale.forLanguageTag(lang.speechTag)) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED),
+    )
+
+    /** The user comes back, perhaps with the missing voice installed: looks for it again. Main thread. */
+    fun lookForVoice() {
+        if (closed || state == State.STARTING || lastChoice?.notice == null || !queue.isQuiet) return
+        state = State.STARTING
+        ownEngine = VoicePick.engine(wanted()) == null
+        runCatching { tts.shutdown() }
+        tts = engine()
+    }
+
+    private fun applyLanguage() {
         val want = wanted()
-        val result = runCatching { tts.isLanguageAvailable(Locale.forLanguageTag(want.speechTag)) }
-            .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-        val choice = VoicePick.choose(want, VoicePick.support(result))
+        val choice = VoicePick.choose(want, support(want))
         tts.language = Locale.forLanguageTag(choice.speak.speechTag)
+        // The same voice as before is missing still: it has been said.
+        if (choice == lastChoice) return
+        lastChoice = choice
         onVoiceChoice(choice)
         choice.notice?.let { queue.add(it) }
     }

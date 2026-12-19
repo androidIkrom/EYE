@@ -14,28 +14,36 @@ object Clock {
     )
     private val daysShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     private val daysLong = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    private val monthsUz = listOf(
+        "yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
+    )
+    private val daysUz = listOf("dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba")
     private val daysKo = listOf("월", "화", "수", "목", "금", "토", "일")
 
     /** "Thu, Sep 25" / "9월 25일 (목)". */
     fun dateLabel(month: Int, day: Int, dayOfWeek: Int, lang: Lang): String = when (lang) {
         Lang.EN -> "${daysShort[dayOfWeek - 1]}, ${monthsShort[month - 1]} $day"
         Lang.KO -> "${month}월 ${day}일 (${daysKo[dayOfWeek - 1]})"
+        Lang.UZ -> "${daysUz[dayOfWeek - 1].take(3).replaceFirstChar { it.uppercase() }}, $day-${monthsUz[month - 1].take(3)}"
     }
 
     /** "Thursday, September 25." / "9월 25일 목요일이에요." */
     fun dateSpoken(month: Int, day: Int, dayOfWeek: Int, lang: Lang): String = when (lang) {
         Lang.EN -> "${daysLong[dayOfWeek - 1]}, ${monthsLong[month - 1]} $day."
         Lang.KO -> "${month}월 ${day}일 ${daysKo[dayOfWeek - 1]}요일이에요."
+        Lang.UZ -> "$day-${monthsUz[month - 1]}, ${daysUz[dayOfWeek - 1]}."
     }
 
     /** "14:05", or with a 12-hour phone "2:05 PM" / "오후 2:05". */
     fun timeLabel(hour: Int, minute: Int, is24Hour: Boolean, lang: Lang): String {
         val mm = minute.toString().padStart(2, '0')
-        if (is24Hour) return "${hour.toString().padStart(2, '0')}:$mm"
+        // Uzbek has no AM and PM: the day is counted to 24.
+        if (is24Hour || lang == Lang.UZ) return "${hour.toString().padStart(2, '0')}:$mm"
         val h = twelve(hour)
         return when (lang) {
             Lang.EN -> "$h:$mm ${if (hour < 12) "AM" else "PM"}"
             Lang.KO -> "${if (hour < 12) "오전" else "오후"} $h:$mm"
+            Lang.UZ -> "$hour:$mm"
         }
     }
 
@@ -46,6 +54,7 @@ object Clock {
             Lang.EN -> "It is $h:${minute.toString().padStart(2, '0')} ${if (hour < 12) "AM" else "PM"}."
             // 시 ends in a vowel (시예요), 분 in a consonant (분이에요).
             Lang.KO -> "지금 ${if (hour < 12) "오전" else "오후"} " + if (minute == 0) "${h}시예요." else "${h}시 ${minute}분이에요."
+            Lang.UZ -> if (minute == 0) "Hozir soat $hour." else "Hozir soat $hour dan $minute daqiqa o‘tdi."
         }
     }
 

@@ -19,7 +19,7 @@ object Bearings {
     const val SIDE_DEG = 135f
 
     fun say(deg: Float, style: DirectionStyle, lang: Lang): String = when (style) {
-        DirectionStyle.CLOCK -> if (lang == Lang.KO) "${clockHour(deg)}시 방향에" else "at ${clockHour(deg)} o'clock"
+        DirectionStyle.CLOCK -> lang.pick("at ${clockHour(deg)} o'clock", "${clockHour(deg)}시 방향에", "soat ${clockHour(deg)} yo‘nalishida")
         DirectionStyle.WORDS -> words(deg, lang)
     }
 
@@ -32,12 +32,11 @@ object Bearings {
     private fun words(deg: Float, lang: Lang): String {
         val a = abs(deg)
         val left = deg < 0f
-        val ko = lang == Lang.KO
         return when {
-            a <= AHEAD_DEG -> if (ko) "앞에" else "ahead"
-            a <= SLIGHT_DEG -> if (ko) (if (left) "조금 왼쪽에" else "조금 오른쪽에") else (if (left) "slightly left" else "slightly right")
-            a <= SIDE_DEG -> if (ko) (if (left) "왼쪽에" else "오른쪽에") else (if (left) "on your left" else "on your right")
-            else -> if (ko) "뒤에" else "behind you"
+            a <= AHEAD_DEG -> lang.pick("ahead", "앞에", "oldinda")
+            a <= SLIGHT_DEG -> if (left) lang.pick("slightly left", "조금 왼쪽에", "biroz chapda") else lang.pick("slightly right", "조금 오른쪽에", "biroz o‘ngda")
+            a <= SIDE_DEG -> if (left) lang.pick("on your left", "왼쪽에", "chapda") else lang.pick("on your right", "오른쪽에", "o‘ngda")
+            else -> lang.pick("behind you", "뒤에", "orqangizda")
         }
     }
 }

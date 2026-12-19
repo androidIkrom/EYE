@@ -26,6 +26,7 @@
 
     <!-- Voice -->
     <string name="voice_korean_voice_missing">The Korean voice is not installed. Speaking English.</string>
+    <string name="voice_uzbek_voice_missing">The Uzbek voice is not installed. Speaking English.</string>
     <string name="voice_install">Install</string>
     <string name="voice_mic_blocked">The microphone is blocked for this app.</string>
     <string name="voice_open_settings">Settings</string>

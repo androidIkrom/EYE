@@ -18,12 +18,12 @@ sealed interface WakeResult {
 
 /**
  * The wake word, like a smart speaker: the microphone always listens, but commands run only between
- * "Eye" (Korean: "눈길") and "Eye stop". Both words are accepted in both languages, so the wake word
+ * "Eye" (Korean: "눈길", Uzbek: "Nigoh") and "Eye stop". All of them are accepted in every language, so the wake word
  * still works when Korean recognition falls back to English. The recognizer often writes "Eye" as
  * "I", so a sentence that merely starts with "I" wakes the app only when the rest is a command.
  */
 object WakeWord {
-    private val ENGLISH = Regex("""^\s*(eye|eyes|aye|ai|i|nungil)\b[\s,.!?]*(.*)$""", RegexOption.IGNORE_CASE)
+    private val ENGLISH = Regex("""^\s*(eye|eyes|aye|ai|i|nungil|nigoh|nigohim)\b[\s,.!?]*(.*)$""", RegexOption.IGNORE_CASE)
 
     /** 눈길, 눈 길, and the vocative 눈길아 / 눈길야, but not 눈길이 ("the snowy path"). */
     private val KOREAN = Regex("""^\s*눈\s*길(아|야)?(?![가-힣])[\s,.!?]*(.*)$""")
@@ -32,7 +32,7 @@ object WakeWord {
     private val STOP = setOf("stop", "still", "sleep", "go to sleep", "멈춰", "정지", "그만", "그만해", "스톱", "중지", "멈춤")
 
     /** The word to tell the user about. */
-    fun word(lang: Lang): String = if (lang == Lang.KO) "눈길" else "Eye"
+    fun word(lang: Lang): String = lang.pick("Eye", "눈길", "Nigoh")
 
     /** True when [text] starts with the wake word. */
     fun addressed(text: String): Boolean = rest(text) != null

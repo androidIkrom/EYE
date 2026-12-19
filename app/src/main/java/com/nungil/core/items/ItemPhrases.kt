@@ -2,12 +2,14 @@ package com.nungil.core.items
 
 import com.nungil.contract.Lang
 import com.nungil.core.lang.Josa
+import com.nungil.core.lang.Uz
 
 /** What item enrolment says, in both languages. */
 object ItemPhrases {
     fun start(name: String, lang: Lang): String = when (lang) {
         Lang.EN -> "Learning $name. Point the camera at it and hold still."
         Lang.KO -> "${Josa.eulReul(name)} 등록할게요. 물건을 향해 비추고 가만히 들어 주세요."
+        Lang.UZ -> "$name o‘rganilmoqda. Kamerani unga qarating va qimirlatmay ushlab turing."
     }
 
     fun prompt(step: ItemStep, lang: Lang): String = when (lang) {
@@ -23,6 +25,12 @@ object ItemPhrases {
             ItemStep.RIGHT -> "이제 처음 자리를 지나 오른쪽으로 옮겨 주세요."
             ItemStep.UP -> "이제 휴대폰을 조금 위로 올려 주세요."
         }
+        Lang.UZ -> when (step) {
+            ItemStep.STILL -> "Telefonni qimirlatmay ushlang."
+            ItemStep.LEFT -> "Telefonni biroz chapga suring."
+            ItemStep.RIGHT -> "Endi boshlagan joyingizdan o‘tib, o‘ngga suring."
+            ItemStep.UP -> "Endi telefonni biroz ko‘taring."
+        }
     }
 
     /**
@@ -36,6 +44,7 @@ object ItemPhrases {
         return when (lang) {
             Lang.EN -> "$it Is this it?"
             Lang.KO -> "$it 이것인가요?"
+            Lang.UZ -> "$it Shumi?"
         }
     }
 
@@ -43,18 +52,21 @@ object ItemPhrases {
     fun confirmed(lang: Lang): String = when (lang) {
         Lang.EN -> "Great! Hold the phone still."
         Lang.KO -> "좋아요! 휴대폰을 가만히 들어 주세요."
+        Lang.UZ -> "Juda yaxshi! Telefonni qimirlatmay ushlang."
     }
 
     /** "No": the camera is on something else. */
     fun notThat(lang: Lang): String = when (lang) {
         Lang.EN -> "Point the camera at the right thing and hold still."
         Lang.KO -> "맞는 물건을 향해 비추고 가만히 들어 주세요."
+        Lang.UZ -> "Kamerani kerakli narsaga qarating va qimirlatmay ushlab turing."
     }
 
     /** The thing left the view, or something else took its place, while it was being learned. */
     fun lost(lang: Lang): String = when (lang) {
         Lang.EN -> "I lost it. Point the camera at it again."
         Lang.KO -> "놓쳤어요. 다시 비춰 주세요."
+        Lang.UZ -> "Uni yo‘qotdim. Kamerani yana unga qarating."
     }
 
     /**
@@ -64,6 +76,7 @@ object ItemPhrases {
     fun look(look: ItemLook, lang: Lang): String? = when (lang) {
         Lang.EN -> lookEn(look)
         Lang.KO -> lookKo(look)
+        Lang.UZ -> lookUz(look)
     }
 
     private fun lookEn(look: ItemLook): String? {
@@ -124,6 +137,26 @@ object ItemPhrases {
         return if (parts.isEmpty()) null else parts.joinToString(" ")
     }
 
+    private fun lookUz(look: ItemLook): String? {
+        val shape = when (look.shape) {
+            ItemShape.ROUND -> "dumaloq"
+            ItemShape.SQUARE -> "kvadrat"
+            ItemShape.OBLONG -> "cho‘zinchoq"
+            ItemShape.RECTANGULAR -> "to‘g‘ri burchakli"
+            ItemShape.LONG -> "uzun va ingichka"
+            null -> null
+        }
+        val what = listOfNotNull(look.color?.uz, shape).takeIf { it.isNotEmpty() }?.joinToString(", ")
+        val size = when {
+            look.lengthCm == null -> null
+            look.widthCm == null || look.widthCm == look.lengthCm -> "eni taxminan ${look.lengthCm} santimetr"
+            else -> "taxminan ${look.lengthCm} ga ${look.widthCm} santimetr"
+        }
+        val away = look.distanceCm?.let { cm -> "taxminan ${Uz.centimetres(cm)} narida" }
+        val parts = listOfNotNull(what, size, away)
+        return if (parts.isEmpty()) null else "U ${parts.joinToString(", ")}."
+    }
+
     /** 100 -> "1", 150 -> "1.5". */
     private fun metres(cm: Int): String = if (cm % 100 == 0) "${cm / 100}" else "${cm / 100}.${cm % 100 / 10}"
 
@@ -134,27 +167,32 @@ object ItemPhrases {
     fun wholeView(lang: Lang): String = when (lang) {
         Lang.EN -> "One thing fills the whole view. Move the phone back, or point it at the thing."
         Lang.KO -> "한 가지가 화면을 가득 채워요. 휴대폰을 뒤로 빼거나 물건 쪽으로 비춰 주세요."
+        Lang.UZ -> "Bitta narsa butun ekranni to‘ldirdi. Telefonni orqaroqqa oling yoki kerakli narsaga qarating."
     }
 
     /** The thing is seen but fills the view: its outline is cut by the frame, and it cannot be followed from this near. */
     fun tooNear(lang: Lang): String = when (lang) {
         Lang.EN -> "It fills the view. Move the phone back a little."
         Lang.KO -> "화면에 꽉 차요. 휴대폰을 조금 뒤로 빼 주세요."
+        Lang.UZ -> "U ekranni to‘ldirib turibdi. Telefonni biroz orqaga oling."
     }
 
     fun noItem(lang: Lang): String = when (lang) {
         Lang.EN -> "I can't see anything there. Point the camera at it from about an arm's length."
         Lang.KO -> "물건이 보이지 않아요. 팔 길이 정도 떨어져서 비춰 주세요."
+        Lang.UZ -> "U yerda hech narsa ko‘rinmayapti. Kamerani unga bir qo‘l uzunligidagi masofadan qarating."
     }
 
     fun done(name: String, lang: Lang): String = when (lang) {
         Lang.EN -> "All done. I will remember $name."
         Lang.KO -> "다 됐어요. ${Josa.eulReul(name)} 기억할게요."
+        Lang.UZ -> "Tayyor. ${Uz.ni(name)} eslab qoldim."
     }
 
     /** Learning ended with no sample of the thing alone (ItemEnrollmentGuide.hasAlone): nothing was saved. */
     fun notSaved(lang: Lang): String = when (lang) {
         Lang.EN -> "I could not see the thing on its own, so it is not saved. Try again on a plain surface."
         Lang.KO -> "물건만 따로 보이지 않아서 저장하지 않았어요. 단순한 바닥 위에서 다시 해 주세요."
+        Lang.UZ -> "Narsaning o‘zi alohida ko‘rinmadi, shuning uchun saqlanmadi. Uni tekis va bo‘sh joyga qo‘yib, qayta urinib ko‘ring."
     }
 }

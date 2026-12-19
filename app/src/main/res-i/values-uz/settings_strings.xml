@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Settings and history. -->
+<resources>
+    <string name="settings_headline">Sozlamalar</string>
+    <string name="settings_section_scan">Atrofga qarash</string>
+    <string name="settings_camera">Kamera</string>
+    <string name="settings_camera_back">Orqa</string>
+    <string name="settings_camera_front">Old</string>
+    <string name="settings_compute">Protsessor</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU</string>
+    <string name="settings_model">Model</string>
+    <string name="settings_model_light">Yengil</string>
+    <string name="settings_model_fast">Tez</string>
+    <string name="settings_model_accurate">Aniq</string>
+    <string name="settings_model_yolo">YOLO26</string>
+    <string name="settings_score">Aytishdan oldingi ishonch darajasi</string>
+    <string name="settings_score_hint">Yuqori bo‘lsa, xato kamayadi, lekin kamroq narsa topiladi.</string>
+    <string name="settings_speech">Natijalarni aytish</string>
+    <string name="settings_colors">Ranglarni aytish</string>
+    <string name="settings_section_app">Ilova</string>
+    <string name="settings_language">Til</string>
+    <string name="settings_language_system">Telefon</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_korean">한국어</string>
+    <string name="settings_language_uzbek">O‘zbekcha</string>
+    <string name="settings_uzbek_voice">O‘zbekcha ovozni o‘rnatish</string>
+    <string name="settings_high_contrast">Yuqori kontrast</string>
+    <string name="settings_voice_guide">Bosilgan joyni o‘qish</string>
+    <string name="settings_clock_directions">Yo‘nalishni soat bo‘yicha aytish</string>
+    <string name="settings_learner">O‘rganish rejimi</string>
+    <string name="settings_places_source">Toshkent joylari: © OpenStreetMap ishtirokchilari, ODbL 1.0. Ma’lumot sanasi: %1$s.</string>
+    <string name="settings_bus_source">Avtobus jadvali: <a href="https://data.egov.uz/eng/data/610246512a2e256d868e82a6">data.egov.uz</a>, 1-003-0013 ma’lumotlar to‘plami, O‘zbekiston Transport vazirligi.</string>
+    <string name="settings_bus_date">Avtobus ma’lumoti sanasi: %1$s.</string>
+
+    <string name="history_headline">Tarix</string>
+    <string name="history_subtitle">Qayta eshitish uchun yozuvni bosing. O‘chirish uchun bosib turing.</string>
+    <string name="history_empty">Hali yozuvlar yo‘q.</string>
+    <string name="history_delete_question">Bu yozuv o‘chirilsinmi?</string>
+    <string name="history_delete">O‘chirish</string>
+    <string name="history_cancel">Bekor qilish</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Walk mode screen text; spoken sentences live in core/walk. -->
+<resources>
+    <string name="walking_title">Yurish rejimi</string>
+    <string name="walking_subtitle">Telefonni ko‘krak balandligida, kamerasini oldinga qaratib ushlang.</string>
+    <string name="walking_status_depth">Masofa kamera bilan o‘lchanmoqda.</string>
+    <string name="walking_status_no_depth">Bu telefon masofani o‘lchay olmaydi: faqat odamlar, transport va taniydigan narsalarim haqida aytaman.</string>
+    <string name="walking_status_paused">To‘xtatib turildi. Boshlash tugmasini bosing yoki “boshla” deng.</string>
+    <string name="walking_status_navigating">%1$s tomon yo‘l ko‘rsatilmoqda. Yo‘nalish: openrouteservice, xarita: OpenStreetMap ishtirokchilari.</string>
+    <string name="walking_status_beacon">%1$s tomon yo‘nalish bo‘yicha olib boryapman.</string>
+    <string name="walking_camera_description">Yurish rejimi kamerasi tasviri</string>
+    <string name="walking_stop">To‘xtatish</string>
+    <string name="walking_start">Boshlash</string>
+    <string name="walking_go_title">Biror joyga borish</string>
+    <string name="walking_go_hint">Joy, masalan: eng yaqin bekat</string>
+    <string name="walking_go_mic">Joyni aytish</string>
+    <string name="walking_go_searching">Yaqin atrofdan qidirilmoqda…</string>
+    <string name="walking_go_none">Yaqin atrofda bunday joy topilmadi.</string>
+    <string name="walking_go_start">Borish</string>
+    <string name="walking_go_where">Qayerga boramiz?</string>
+    <string name="walking_go_to">Manzil: %1$s</string>
+</resources>

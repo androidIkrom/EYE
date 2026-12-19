@@ -41,6 +41,24 @@ object SearchResolver {
         "물병" to "bottle", "병" to "bottle",
     )
 
+    /** As heard, without apostrophes (QueryCleaner.normalize); beside the display names of LabelNames. */
+    private val UZ_SYNONYMS = mapOf(
+        "sumka" to "backpack", "xalta" to "backpack", "ryukzak" to "backpack", "portfel" to "backpack",
+        "qol telefon" to "cell phone", "smartfon" to "cell phone", "mobil telefon" to "cell phone",
+        "parta" to "dining table", "xontaxta" to "dining table",
+        "kreslo" to "chair", "stulcha" to "chair", "kursi" to "chair", "orindiq" to "chair",
+        "ekran" to "tv", "monitor" to "tv",
+        "kompyuter" to "laptop", "krujka" to "cup", "finjon" to "cup", "stakan" to "cup", "chashka" to "cup",
+        "butilka" to "bottle", "shisha" to "bottle", "suv idishi" to "bottle",
+        "xolodilnik" to "refrigerator", "avtomobil" to "car", "avtomashina" to "car", "kishi" to "person",
+        "yotoq" to "bed", "krovat" to "bed", "krovot" to "bed", "zontik" to "umbrella", "koptok" to "sports ball",
+        "kuchuk" to "dog", "pishak" to "cat", "hojatxona" to "toilet", "unitaz" to "toilet", "gul" to "potted plant",
+        "tarelka" to "bowl", "soat" to "clock", "mikrovolnovka" to "microwave", "svetafor" to "traffic light",
+    )
+
+    /** "It" is a dog and "top" a ball, but only in Uzbek. */
+    private val ENGLISH_TOO = setOf("it", "its", "top", "ot", "item", "gul")
+
     /** Particles allowed after a Hangul name inside one word: "민준이를", "Ali가". */
     private val NAME_SUFFIXES: Set<Char> = QueryCleaner.PARTICLES + setOf('의', '에')
 
@@ -48,7 +66,7 @@ object SearchResolver {
         val cleaned = QueryCleaner.clean(text)
         if (cleaned.raw.isEmpty()) return null
         matchSaved(cleaned, saved, fillerNames = false)?.let { return SearchTarget(it.type, it.id, it.label, it.name) }
-        matchLabel(cleaned)?.let { return SearchTarget(TargetType.LABEL, -1L, it, LabelNames.name(it, lang)) }
+        matchLabel(cleaned, lang)?.let { return SearchTarget(TargetType.LABEL, -1L, it, LabelNames.name(it, lang)) }
         // A name of filler words ("My", "Me") is in nearly every query: it is the target only when nothing else
         // is. "Find my charger" looked for the person "My" instead of the item "My charger test one" (the logs).
         return matchSaved(cleaned, saved, fillerNames = true)?.let { SearchTarget(it.type, it.id, it.label, it.name) }
@@ -65,7 +83,7 @@ object SearchResolver {
         val cleaned = QueryCleaner.clean(text)
         if (cleaned.raw.isEmpty()) return null
         matchSaved(cleaned, saved, fillerNames = false)?.let { return it.target() }
-        matchLabel(cleaned)?.let { return SearchTarget(TargetType.LABEL, -1L, it, LabelNames.name(it, lang)) }
+        matchLabel(cleaned, lang)?.let { return SearchTarget(TargetType.LABEL, -1L, it, LabelNames.name(it, lang)) }
         val heard = QueryCleaner.normalize(text)
         val others = if (heard.isNotEmpty() && guesses.any { QueryCleaner.normalize(it).contains(heard) }) {
             guesses.map { QueryCleaner.clean(it) }.filter { it.raw.isNotEmpty() }
@@ -80,7 +98,7 @@ object SearchResolver {
     private fun SavedName.target() = SearchTarget(type, id, label, name)
 
     /** COCO label for one word or phrase, or null. Also used for suggestion chips. */
-    fun labelFor(term: String): String? {
+    fun labelFor(term: String, lang: Lang = Lang.EN): String? {
         val t = QueryCleaner.normalize(term)
         if (t.isEmpty()) return null
         val candidates = (listOf(t) + QueryCleaner.withoutParticles(t))
@@ -92,6 +110,11 @@ object SearchResolver {
                 KO_SYNONYMS[form]?.let { return it }
                 LabelNames.labelForKorean(form)?.let { return it }
             }
+        }
+        if (lang != Lang.UZ && t in ENGLISH_TOO) return null
+        for (form in listOf(t) + QueryCleaner.withoutUzbekEndings(t)) {
+            UZ_SYNONYMS[form]?.let { return it }
+            LabelNames.labelForUzbek(form)?.let { return it }
         }
         return null
     }
@@ -184,11 +207,11 @@ object SearchResolver {
         return suffix.length in 1..2 && suffix.all { it in NAME_SUFFIXES }
     }
 
-    private fun matchLabel(cleaned: QueryCleaner.Cleaned): String? {
+    private fun matchLabel(cleaned: QueryCleaner.Cleaned, lang: Lang): String? {
         val words = cleaned.words.ifEmpty { cleaned.raw }
-        labelFor(words.joinToString(" "))?.let { return it }
-        for (i in 0 until words.size - 1) labelFor(words[i] + " " + words[i + 1])?.let { return it }
-        for (w in words) labelFor(w)?.let { return it }
+        labelFor(words.joinToString(" "), lang)?.let { return it }
+        for (i in 0 until words.size - 1) labelFor(words[i] + " " + words[i + 1], lang)?.let { return it }
+        for (w in words) labelFor(w, lang)?.let { return it }
         return null
     }
 

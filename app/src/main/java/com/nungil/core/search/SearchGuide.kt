@@ -51,5 +51,12 @@ object SearchGuide {
             Zone.RIGHT -> "오른쪽"
             Zone.FAR_RIGHT -> "오른쪽 끝"
         }
+        Lang.UZ -> when (zone) {
+            Zone.FAR_LEFT -> "eng chapda"
+            Zone.LEFT -> "chapda"
+            Zone.AHEAD -> "oldinda"
+            Zone.RIGHT -> "o‘ngda"
+            Zone.FAR_RIGHT -> "eng o‘ngda"
+        }
     }
 }

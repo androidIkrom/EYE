@@ -53,6 +53,18 @@ object PlacesCodec {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return null
         return places.firstOrNull { it.name.lowercase() == q }
-            ?: places.firstOrNull { it.name.lowercase().contains(q) || q.contains(it.name.lowercase()) }
+            ?: places.firstOrNull { holds(it.name, q) }
     }
+
+    /**
+     * Whether one of the names is in the other. A short one only as a whole word: "uy" (home) is in "Buyuk Ipak
+     * Yo‘li", a metro station.
+     */
+    fun holds(a: String, b: String): Boolean {
+        val (short, long) = listOf(a.trim().lowercase(), b.trim().lowercase()).sortedBy { it.length }
+        if (short.isEmpty()) return false
+        return if (short.length < SHORT_NAME && short.all { it in 'a'..'z' }) short in long.split(Regex("[^\\p{L}\\p{N}]+")) else long.contains(short)
+    }
+
+    private const val SHORT_NAME = 4
 }

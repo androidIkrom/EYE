@@ -67,8 +67,10 @@ class SettingsFragment : Fragment() {
                 LanguageChoice.SYSTEM -> R.id.settings_language_system
                 LanguageChoice.ENGLISH -> R.id.settings_language_english
                 LanguageChoice.KOREAN -> R.id.settings_language_korean
+                LanguageChoice.UZBEK -> R.id.settings_language_uzbek
             },
         )
+        settingsUzbekVoice.visibility = if (main.uzbekVoiceMissing) View.VISIBLE else View.GONE
         settingsHighContrast.isChecked = main.highContrast
         settingsPlacesSource.text = getString(R.string.settings_places_source, NearbyStore.date(main)) + " " +
             getString(R.string.settings_bus_date, BusStore.load(main).date)
@@ -110,10 +112,12 @@ class SettingsFragment : Fragment() {
                 when (id) {
                     R.id.settings_language_english -> LanguageChoice.ENGLISH
                     R.id.settings_language_korean -> LanguageChoice.KOREAN
+                    R.id.settings_language_uzbek -> LanguageChoice.UZBEK
                     else -> LanguageChoice.SYSTEM
                 },
             )
         }
+        settingsUzbekVoice.setOnClickListener { main.installUzbekVoice() }
         settingsHighContrast.setOnCheckedChangeListener { _, on -> main.setHighContrast(on) }
         settingsVoiceGuide.setOnCheckedChangeListener { _, on -> prefs.voiceGuideOn = on }
         settingsClockDirections.setOnCheckedChangeListener { _, on -> prefs.clockDirections = on }

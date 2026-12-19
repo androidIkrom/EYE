@@ -18,10 +18,14 @@ object QueryCleaner {
         "어디에 있어", "어디에있어", "어디 있어", "어디있어", "찾아 줘", "찾아 주세요",
     )
 
+    /** Uzbek letters are written with any of these: "o'ng", "o‘ng", "oʻng". */
+    private val APOSTROPHES = Regex("['’‘ʻʼ`]")
+
     /** "me" and "나" are fillers on purpose: a saved person called "Me" or "나" must still be found (raw words). */
     private val FILLER_WORDS = setOf(
         "find", "search", "show", "help", "wheres", "me", "my", "the", "a", "an", "please",
         "찾아줘", "찾아주세요", "찾아", "찾기", "어디야", "어디", "있어", "나", "내", "나의", "제", "좀", "줘",
+        "mening", "meni", "qani", "qayerda", "iltimos",
     )
 
     /** Whether [word] (normalized) is a filler the cleaner drops: a saved name made only of these is "My", "Me". */
@@ -42,8 +46,7 @@ object QueryCleaner {
     /** Lowercase, apostrophes removed ("where's" becomes "wheres"), other punctuation becomes a space. */
     fun normalize(text: String): String =
         text.lowercase()
-            .replace("'", "")
-            .replace("’", "")
+            .replace(APOSTROPHES, "")
             .map { if (it.isLetterOrDigit()) it else ' ' }
             .joinToString("")
             .trim()
@@ -64,6 +67,16 @@ object QueryCleaner {
         }
         return out
     }
+
+    /** Uzbek endings of a noun in a query, the longest first: "sumkamni", "kalitlarim", "telefoningni". */
+    private val UZBEK_ENDINGS = listOf(
+        "larimizni", "larimni", "larimiz", "larini", "larim", "larni", "imizni", "lari", "imiz", "ingni", "imni", "mni", "lar",
+        "ning", "ini", "ing", "im", "ni", "si", "m", "i",
+    )
+
+    /** [word] without one of the Uzbek endings, every way that leaves two letters: "sumkamni" gives "sumka" and "sumkam". */
+    fun withoutUzbekEndings(word: String): List<String> =
+        UZBEK_ENDINGS.filter { word.endsWith(it) && word.length - it.length >= 2 }.map { word.dropLast(it.length) }
 
     private fun split(text: String): List<String> = text.split(' ').filter { it.isNotBlank() }
 }

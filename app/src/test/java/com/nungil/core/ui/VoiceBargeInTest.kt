@@ -117,4 +117,13 @@ class VoiceBargeInTest {
         assertTrue(VoiceBargeIn.hasOtherWords("yes", null))
         assertFalse(VoiceBargeIn.hasOtherWords("", null))
     }
+
+    /** The app writes "12-avtobus" and "to‘xta"; the Uzbek recognizer "o'n ikkinchi avtobus" and "to'xta". */
+    @Test fun uzbekNumbersAndApostrophes() {
+        val said = "12-avtobus, 25 metrdan keyin o‘ngga buriling."
+        assertEquals(BargeIn.KEEP_TALKING, VoiceBargeIn.onPartial("o'n ikkinchi avtobus yigirma besh metrdan", said))
+        assertTrue(VoiceBargeIn.mostlyEcho("yigirma besh metrdan keyin o'ngga buriling", said))
+        assertEquals(BargeIn.UNSURE, VoiceBargeIn.onPartial("to'xta", said))
+        assertEquals(BargeIn.STOP_ALL_SOUND, VoiceBargeIn.onPartial("sumkamni top", said))
+    }
 }

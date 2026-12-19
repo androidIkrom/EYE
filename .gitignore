@@ -9,6 +9,7 @@ captures/
 .cxx/
 app/src/main/assets/*.tflite
 app/src/main/assets/*.task
+app/src/main/assets/vosk-uz.zip
 *.log
 tools/reader-photos/cache/
 app/src/androidTest/assets/photos/

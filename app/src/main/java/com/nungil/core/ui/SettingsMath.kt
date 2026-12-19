@@ -33,16 +33,16 @@ object HistoryText {
     fun line(mode: String, coveragePercent: Int, lang: Lang): String {
         val ko = lang == Lang.KO
         return when (mode) {
-            "FULL" -> (if (ko) "주변 둘러보기" else "Look around") + " · $coveragePercent%"
-            "LIVE" -> if (ko) "실시간 안내" else "Live scan"
+            "FULL" -> (lang.pick("Look around", "주변 둘러보기", "Atrofga qarash")) + " · $coveragePercent%"
+            "LIVE" -> lang.pick("Live scan", "실시간 안내", "Jonli skaner")
             else -> mode
         }
     }
 
     fun pickFirst(lang: Lang): String =
-        if (lang == Lang.KO) "먼저 기록을 하나 눌러 주세요." else "Tap a scan first."
+        lang.pick("Tap a scan first.", "먼저 기록을 하나 눌러 주세요.", "Avval biror yozuvni bosing.")
 
-    fun deleted(lang: Lang): String = if (lang == Lang.KO) "기록을 지웠어요." else "Scan deleted."
+    fun deleted(lang: Lang): String = lang.pick("Scan deleted.", "기록을 지웠어요.", "Yozuv o‘chirildi.")
 
-    fun empty(lang: Lang): String = if (lang == Lang.KO) "아직 기록이 없어요." else "No scans yet."
+    fun empty(lang: Lang): String = lang.pick("No scans yet.", "아직 기록이 없어요.", "Hali yozuvlar yo‘q.")
 }

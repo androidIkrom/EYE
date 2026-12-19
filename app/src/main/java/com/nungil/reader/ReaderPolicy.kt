@@ -45,6 +45,8 @@ class ReaderPolicy(private val repeatMs: Long = REPEAT_MS, private val offerAgai
         fun phrase(lang: Lang): String {
             val title = title(lines)
             return when {
+                title != null && lang == Lang.UZ -> "Matn topildi, sarlavhasi: '$title'. Eshitish uchun o‘qi deng."
+                lang == Lang.UZ -> "Matn topildi, boshlanishi: '${beginning(lines)}'. Eshitish uchun o‘qi deng."
                 title != null && lang == Lang.KO -> "글자를 찾았어요. 제목: '$title'. 들으려면 '읽어'라고 말해 주세요."
                 title != null -> "Text found, titled '$title'. Say read to hear it."
                 lang == Lang.KO -> "글자를 찾았어요. 시작: '${beginning(lines)}'. 들으려면 '읽어'라고 말해 주세요."
@@ -459,7 +461,11 @@ class ReaderPolicy(private val repeatMs: Long = REPEAT_MS, private val offerAgai
          * full stop and after a comma, colon or semicolon a comma, so the voice still pauses there.
          */
         fun spoken(line: String, lang: Lang): String {
-            val names = if (lang == Lang.KO) MARKS_KO else MARKS_EN
+            val names = when (lang) {
+                Lang.EN -> MARKS_EN
+                Lang.KO -> MARKS_KO
+                Lang.UZ -> MARKS_UZ
+            }
             val out = StringBuilder()
             val text = line.replace("...", "…")
             for ((i, c) in text.withIndex()) {
@@ -493,6 +499,11 @@ class ReaderPolicy(private val repeatMs: Long = REPEAT_MS, private val offerAgai
             "괄호 열고", "괄호 닫고", "따옴표", "쉼표", "마침표", "말줄임표", "대시", "콜론", "세미콜론", "느낌표", "물음표", "빗금",
         )
 
+        private val MARKS_UZ: Map<Char, String> = marks(
+            "qavs ochildi", "qavs yopildi", "qo‘shtirnoq", "vergul", "nuqta", "uch nuqta", "tire", "ikki nuqta", "nuqtali vergul",
+            "undov belgisi", "so‘roq belgisi", "qiya chiziq",
+        )
+
         private fun marks(
             open: String, close: String, quote: String, comma: String, dot: String, dots: String, dash: String,
             colon: String, semicolon: String, exclamation: String, question: String, slash: String,
@@ -514,18 +525,23 @@ class ReaderPolicy(private val repeatMs: Long = REPEAT_MS, private val offerAgai
         fun resumeAt(lines: List<String>, speaking: String?): Int? =
             speaking?.let { lines.indexOf(it) }?.takeIf { it >= 0 }
 
-        fun lookingForAnother(lang: Lang): String = if (lang == Lang.KO) "다른 글자를 찾을게요." else "Looking for other text."
+        fun lookingForAnother(lang: Lang): String = lang.pick("Looking for other text.", "다른 글자를 찾을게요.", "Boshqa matn qidiryapman.")
 
         /** "No" to an offer. */
-        fun skipped(lang: Lang): String = if (lang == Lang.KO) "알겠어요." else "Okay."
+        fun skipped(lang: Lang): String = lang.pick("Okay.", "알겠어요.", "Xo‘p.")
 
         /** "Read" with nothing offered. */
         fun nothingFound(lang: Lang): String =
-            if (lang == Lang.KO) "아직 글자를 찾지 못했어요. 글자에 카메라를 향해 주세요." else "No text found yet. Point the camera at some text."
+            lang.pick(
+                "No text found yet. Point the camera at some text.",
+                "아직 글자를 찾지 못했어요. 글자에 카메라를 향해 주세요.",
+                "Hali matn topilmadi. Kamerani matnga qarating.",
+            )
 
         fun codePhrase(text: String, lang: Lang): String = when (lang) {
             Lang.EN -> "Code: ${truncateCode(text)}"
             Lang.KO -> "코드: ${truncateCode(text)}"
+            Lang.UZ -> "Kod: ${truncateCode(text)}"
         }
     }
 }

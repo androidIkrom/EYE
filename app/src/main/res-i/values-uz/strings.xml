@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Prefixes owned by I: app_, nav_title_, home_, hub_, settings_, history_, onboarding_, voice_, help_, ng_. -->
+<resources>
+    <string name="app_name">Nungil</string>
+
+    <string name="nav_title_home">Nungil</string>
+    <string name="nav_title_onboarding">Xush kelibsiz</string>
+    <string name="nav_title_scan_hub">Skaner</string>
+    <string name="nav_title_settings">Sozlamalar</string>
+    <string name="nav_title_history">Tarix</string>
+    <string name="nav_title_scan">Atrofga qarash</string>
+    <string name="nav_title_walk">Yurish rejimi</string>
+    <string name="nav_title_search">Topish</string>
+    <string name="nav_title_search_camera">Qidirilmoqda</string>
+    <string name="nav_title_saved">Saqlanganlar</string>
+    <string name="nav_title_person">Odam</string>
+    <string name="nav_title_add_person">Odam qo‘shish</string>
+    <string name="nav_title_enroll">Yuzni o‘rganish</string>
+    <string name="nav_title_item">Narsa</string>
+    <string name="nav_title_add_item">Narsa qo‘shish</string>
+    <string name="nav_title_item_enroll">Narsani o‘rganish</string>
+    <string name="nav_title_reader">Matn o‘qish</string>
+
+    <!-- Design components -->
+    <string name="ng_ring_description">%1$d foizi skanerlandi</string>
+
+    <!-- Voice -->
+    <string name="voice_korean_voice_missing">Koreyscha ovoz o‘rnatilmagan. Inglizcha gapiraman.</string>
+    <string name="voice_uzbek_voice_missing">O‘zbekcha ovoz o‘rnatilmagan. Inglizcha gapiraman.</string>
+    <string name="voice_install">O‘rnatish</string>
+    <string name="voice_mic_blocked">Bu ilova uchun mikrofon bloklangan.</string>
+    <string name="voice_open_settings">Sozlamalar</string>
+</resources>

@@ -6,11 +6,12 @@ import com.nungil.core.ui.Bearings
 import com.nungil.core.lang.Josa
 import com.nungil.core.lang.KoNumbers
 import com.nungil.core.lang.LabelNames
+import com.nungil.core.lang.Uz
 import kotlin.math.roundToInt
 
 /**
- * Everything walk mode says, in English and Korean. It reports what it sees and never promises that
- * the way is clear: no sentence here contains "safe" or "안전".
+ * Everything walk mode says, in English, Korean and Uzbek. It reports what it sees and never promises that
+ * the way is clear: no sentence here contains "safe", "안전" or "xavfsiz".
  */
 object WalkPhrases {
     const val CODE_MAX_CHARS = 80
@@ -25,13 +26,13 @@ object WalkPhrases {
 
     /** "3 steps" / "세 걸음" when a step length is known, else "2 metres" / "2미터"; under 0.5 m "very close". */
     fun distance(metres: Float, stepM: Float?, lang: Lang): String {
-        if (metres < VERY_CLOSE_M) return if (ko(lang)) "아주 가까워요" else "very close"
+        if (metres < VERY_CLOSE_M) return lang.pick("very close", "아주 가까워요", "juda yaqin")
         if (stepM != null) {
             val n = StepLength.steps(metres, stepM)
-            return if (ko(lang)) KoNumbers.count(n, "걸음") else if (n == 1) "1 step" else "$n steps"
+            return lang.pick(if (n == 1) "1 step" else "$n steps", KoNumbers.count(n, "걸음"), "$n qadam")
         }
         val m = maxOf(1, metres.roundToInt())
-        return if (ko(lang)) "${m}미터" else if (m == 1) "1 metre" else "$m metres"
+        return lang.pick(if (m == 1) "1 metre" else "$m metres", "${m}미터", "$m metr")
     }
 
     /** The number [distance] would say: 0 for "very close", else steps or whole metres. */
@@ -53,6 +54,7 @@ object WalkPhrases {
     fun wall(zone: Zone, metres: Float, stepM: Float?, style: DirectionStyle, lang: Lang): String {
         val d = distance(metres, stepM, lang)
         val w = where(zone, style, lang)
+        if (lang == Lang.UZ) return if (zone == Zone.AHEAD) "Devor $w, $d." else "To‘siq $w, $d."
         return if (ko(lang)) {
             if (zone == Zone.AHEAD) "$w 벽이 있어요, $d." else "$w 장애물이 있어요, $d."
         } else {
@@ -66,6 +68,16 @@ object WalkPhrases {
      */
     fun floor(change: FloorChange, metres: Float, stepM: Float?, lang: Lang): String {
         val veryClose = metres < VERY_CLOSE_M
+        if (lang == Lang.UZ) {
+            val what = when (change) {
+                FloorChange.STEP_UP -> "Yuqoriga pog‘ona"
+                FloorChange.DROP -> "Pastga tushish"
+                FloorChange.STAIRS -> "Yuqoriga chiqadigan zina"
+                FloorChange.STAIRS_DOWN -> "Pastga tushadigan zina"
+            }
+            val d = distance(metres, stepM, lang)
+            return if (veryClose) "$what, $d." else "$what, ${d}dan keyin."
+        }
         return if (ko(lang)) {
             val where = if (veryClose) "바로 앞에" else "${distance(metres, stepM, lang)} 앞에"
             when (change) {
@@ -89,6 +101,7 @@ object WalkPhrases {
     fun hazard(label: String, zone: Zone, metres: Float?, stepM: Float?, style: DirectionStyle, lang: Lang): String {
         val d = metres?.let { distance(it, stepM, lang) }
         val w = where(zone, style, lang)
+        if (lang == Lang.UZ) return Uz.cap(LabelNames.name(label, lang)) + " $w" + (d?.let { ", $it" } ?: "") + "."
         return if (ko(lang)) {
             val base = "$w ${Josa.iGa(LabelNames.name(label, lang))} 있어요"
             if (d == null) "$base." else "$base, $d."
@@ -99,9 +112,19 @@ object WalkPhrases {
     }
 
     fun obstacle(nameEn: String, nameKo: String, lang: Lang): String =
-        if (ko(lang)) "앞에 ${Josa.iGa(nameKo)} 있어요." else "${nameEn.replaceFirstChar { it.uppercase() }} ahead."
+        lang.pick(
+            "${nameEn.replaceFirstChar { it.uppercase() }} ahead.",
+            "앞에 ${Josa.iGa(nameKo)} 있어요.",
+            "Oldinda ${ObstacleName.uzbek(nameEn)}.",
+        )
 
-    fun ground(kind: GroundKind, lang: Lang): String = if (ko(lang)) {
+    fun ground(kind: GroundKind, lang: Lang): String = if (lang == Lang.UZ) {
+        when (kind) {
+            GroundKind.ROAD -> "Oyog‘ingiz ostida mashina yo‘li."
+            GroundKind.SIDEWALK -> "Yo‘lakdasiz."
+            GroundKind.TERRAIN -> "Oyog‘ingiz ostida o‘t yoki tuproq."
+        }
+    } else if (ko(lang)) {
         when (kind) {
             GroundKind.ROAD -> "발밑이 차도예요."
             GroundKind.SIDEWALK -> "인도예요."
@@ -116,90 +139,122 @@ object WalkPhrases {
     }
 
     fun light(color: LightColor, lang: Lang): String = when (color) {
-        LightColor.RED -> if (ko(lang)) "빨간불이에요." else "Red light."
-        LightColor.GREEN -> if (ko(lang)) "초록불이에요." else "Green light."
+        LightColor.RED -> lang.pick("Red light.", "빨간불이에요.", "Qizil chiroq.")
+        LightColor.GREEN -> lang.pick("Green light.", "초록불이에요.", "Yashil chiroq.")
     }
 
     fun saved(name: String, zone: Zone, style: DirectionStyle, lang: Lang): String =
-        if (ko(lang)) "${where(zone, style, lang)} ${Josa.iGa(name)} 있어요." else "$name ${where(zone, style, lang)}."
+        lang.pick(
+            "$name ${where(zone, style, lang)}.",
+            "${where(zone, style, lang)} ${Josa.iGa(name)} 있어요.",
+            "$name ${where(zone, style, lang)}.",
+        )
 
-    fun sign(text: String, lang: Lang): String = if (ko(lang)) "표지판: ${text.trim()}." else "Sign: ${text.trim()}."
+    fun sign(text: String, lang: Lang): String = lang.pick("Sign: ${text.trim()}.", "표지판: ${text.trim()}.", "Yozuv: ${text.trim()}.")
 
     fun code(text: String, lang: Lang): String {
         val t = text.trim().take(CODE_MAX_CHARS)
-        return if (ko(lang)) "코드: $t." else "Code: $t."
+        return lang.pick("Code: $t.", "코드: $t.", "Kod: $t.")
     }
 
     /** Beacon for a saved place: "Home, 300 metres, at 2 o'clock." */
     fun beacon(name: String, metres: Double, clock: Int, lang: Lang): String {
         val d = far(metres, lang)
-        return if (ko(lang)) "${name}까지 $d, ${clock}시 방향이에요." else "$name, $d, at $clock o'clock."
+        return lang.pick("$name, $d, at $clock o'clock.", "${name}까지 $d, ${clock}시 방향이에요.", "$name, $d, soat $clock yo‘nalishida.")
     }
 
     /** 5 m steps under 100 m, 10 m steps under 1 km, then kilometres with one decimal. */
     fun far(metres: Double, lang: Lang): String {
         if (metres >= 1_000) {
             val km = (metres / 100).roundToInt() / 10.0
-            return if (ko(lang)) "${km}킬로미터" else "$km kilometres"
+            return lang.pick("$km kilometres", "${km}킬로미터", Uz.kilometres(km))
         }
         val step = if (metres < 100) 5 else 10
         val m = maxOf(step, ((metres / step).roundToInt() * step))
-        return if (ko(lang)) "${m}미터" else "$m metres"
+        return lang.pick("$m metres", "${m}미터", "$m metr")
     }
 
     /** Said once when the way ahead clears after a warning. Factual, never "safe". */
     fun nothingAhead(lang: Lang): String =
-        if (ko(lang)) "가까운 장애물은 없어요." else "Nothing close ahead."
+        lang.pick("Nothing close ahead.", "가까운 장애물은 없어요.", "Oldinda yaqin to‘siq ko‘rinmayapti.")
 
     /** Depth has been gone for a while: walls, steps and stairs are not being checked. */
     fun depthLost(lang: Lang): String =
-        if (ko(lang)) "지금은 거리를 잴 수 없어요. 휴대폰을 천천히 움직여 주세요."
-        else "I can't measure distance right now. Move the phone slowly."
+        lang.pick(
+            "I can't measure distance right now. Move the phone slowly.",
+            "지금은 거리를 잴 수 없어요. 휴대폰을 천천히 움직여 주세요.",
+            "Hozir masofani o‘lchay olmayapman. Telefonni sekin harakatlantiring.",
+        )
 
     /** Not enough light for ARCore: nothing about walls or steps can be said, so say that plainly. */
     fun blankAhead(lang: Lang): String =
-        if (ko(lang)) "앞이 보이지 않아요. 벽일 수 있으니 천천히 가세요."
-        else "I can't see ahead. It may be a plain wall. Go slowly."
+        lang.pick(
+            "I can't see ahead. It may be a plain wall. Go slowly.",
+            "앞이 보이지 않아요. 벽일 수 있으니 천천히 가세요.",
+            "Oldinni ko‘ra olmayapman. Tekis devor bo‘lishi mumkin. Sekin yuring.",
+        )
 
     fun tooDark(lang: Lang): String =
-        if (ko(lang)) "너무 어두워서 거리를 잴 수 없어요. 벽과 계단을 알려 드릴 수 없으니 천천히 걸으세요."
-        else "It's too dark to measure distance. I can't warn you about walls or steps, so walk slowly."
+        lang.pick(
+            "It's too dark to measure distance. I can't warn you about walls or steps, so walk slowly.",
+            "너무 어두워서 거리를 잴 수 없어요. 벽과 계단을 알려 드릴 수 없으니 천천히 걸으세요.",
+            "Masofani o‘lchash uchun juda qorong‘i. Devor va zinalar haqida ogohlantira olmayman, sekin yuring.",
+        )
 
     fun depthBack(lang: Lang): String =
-        if (ko(lang)) "다시 거리를 잴 수 있어요." else "I can measure distance again."
+        lang.pick("I can measure distance again.", "다시 거리를 잴 수 있어요.", "Yana masofani o‘lchay olaman.")
 
     fun askPlaceName(lang: Lang): String =
-        if (ko(lang)) "이 장소 이름을 뭐라고 할까요?" else "What should I call this place?"
+        lang.pick("What should I call this place?", "이 장소 이름을 뭐라고 할까요?", "Bu joyni nima deb ataymiz?")
 
     fun alreadyAt(name: String, lang: Lang): String =
-        if (ko(lang)) "지금 ${name}에 있어요." else "You are at $name."
+        lang.pick("You are at $name.", "지금 ${name}에 있어요.", "Siz hozir shu yerdasiz: $name.")
 
     fun placeSaved(name: String, lang: Lang): String =
-        if (ko(lang)) "이 장소를 ${euro(name)} 저장했어요." else "Saved this place as $name."
+        lang.pick("Saved this place as $name.", "이 장소를 ${euro(name)} 저장했어요.", "Bu joy $name deb saqlandi.")
 
     fun unknownPlace(lang: Lang): String =
-        if (ko(lang)) "그 장소를 찾을 수 없어요." else "I could not find that place."
+        lang.pick("I could not find that place.", "그 장소를 찾을 수 없어요.", "Bunday joy topilmadi.")
 
     fun waitingForLocation(lang: Lang): String =
-        if (ko(lang)) "위치를 확인하고 있어요." else "Waiting for your location."
+        lang.pick("Waiting for your location.", "위치를 확인하고 있어요.", "Joylashuvingizni aniqlayapman.")
 
     fun started(lang: Lang): String =
-        if (ko(lang)) "걷기 모드예요. 장애물과 턱, 계단을 알려 드릴게요." else "Walk mode. I will tell you about obstacles, steps and stairs."
+        lang.pick(
+            "Walk mode. I will tell you about obstacles, steps and stairs.",
+            "걷기 모드예요. 장애물과 턱, 계단을 알려 드릴게요.",
+            "Yurish rejimi. To‘siq, pog‘ona va zinalar haqida aytib turaman.",
+        )
 
     fun noDepth(lang: Lang): String =
-        if (ko(lang)) "이 휴대폰은 거리를 잴 수 없어서 사람과 차 같은 것만 알려 드려요."
-        else "This phone cannot measure depth, so I only tell you about people, vehicles and other things I recognise."
+        lang.pick(
+            "This phone cannot measure depth, so I only tell you about people, vehicles and other things I recognise.",
+            "이 휴대폰은 거리를 잴 수 없어서 사람과 차 같은 것만 알려 드려요.",
+            "Bu telefon masofani o‘lchay olmaydi, shuning uchun faqat odamlar, mashinalar va taniydigan narsalarim haqida aytaman.",
+        )
 
     fun needArCore(lang: Lang): String =
-        if (ko(lang)) "걷기 모드에는 AR용 Google Play 서비스가 필요해요." else "Walk mode needs Google Play Services for AR."
+        lang.pick(
+            "Walk mode needs Google Play Services for AR.",
+            "걷기 모드에는 AR용 Google Play 서비스가 필요해요.",
+            "Yurish rejimi uchun AR uchun Google Play xizmatlari kerak.",
+        )
 
     fun needCamera(lang: Lang): String =
-        if (ko(lang)) "걷기 모드는 카메라가 필요해요. 카메라를 허용해 주세요." else "Walk mode needs the camera. Please allow it."
+        lang.pick(
+            "Walk mode needs the camera. Please allow it.",
+            "걷기 모드는 카메라가 필요해요. 카메라를 허용해 주세요.",
+            "Yurish rejimiga kamera kerak. Iltimos, ruxsat bering.",
+        )
 
     fun needLocation(lang: Lang): String =
-        if (ko(lang)) "길 안내에는 위치 권한이 필요해요." else "Navigation needs your location. Please allow it."
+        lang.pick(
+            "Navigation needs your location. Please allow it.",
+            "길 안내에는 위치 권한이 필요해요.",
+            "Yo‘l ko‘rsatish uchun joylashuvingiz kerak. Iltimos, ruxsat bering.",
+        )
 
-    fun stopped(lang: Lang): String = if (ko(lang)) "걷기 모드를 멈췄어요." else "Walk mode stopped."
+    fun stopped(lang: Lang): String = lang.pick("Walk mode stopped.", "걷기 모드를 멈췄어요.", "Yurish rejimi to‘xtadi.")
 
     /** 으로 after a consonant (except ㄹ), 로 after a vowel or ㄹ. */
     fun euro(word: String): String {

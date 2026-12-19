@@ -26,6 +26,7 @@
 
     <!-- 음성 -->
     <string name="voice_korean_voice_missing">한국어 음성이 설치되어 있지 않아 영어로 말해요.</string>
+    <string name="voice_uzbek_voice_missing">우즈베크어 음성이 설치되어 있지 않아 영어로 말해요.</string>
     <string name="voice_install">설치</string>
     <string name="voice_mic_blocked">이 앱의 마이크가 막혀 있어요.</string>
     <string name="voice_open_settings">설정</string>

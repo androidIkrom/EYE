@@ -3,11 +3,11 @@
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green.svg)](LICENSE)
 [![android](https://img.shields.io/badge/android-7.0%2B-3DDC84.svg)](app/build.gradle)
 [![kotlin](https://img.shields.io/badge/kotlin-2.1.0-blue.svg)](build.gradle)
-[![languages](https://img.shields.io/badge/languages-english%20%7C%20korean-orange.svg)](app/src/main/res-i)
+[![languages](https://img.shields.io/badge/languages-english%20%7C%20korean%20%7C%20uzbek-orange.svg)](app/src/main/res-i)
 
 **an android scene assistant for blind and low-vision users, with vision processing on the device.**
 
-nungil describes nearby objects, helps find people and belongings, reads printed text and codes, and provides walking alerts. camera, compass and depth information become spoken guidance, captions, beeps and vibration. the interface supports english and korean, voice commands and TalkBack.
+nungil describes nearby objects, helps find people and belongings, reads printed text and codes, and provides walking alerts. camera, compass and depth information become spoken guidance, captions, beeps and vibration. the interface supports english, korean and uzbek, voice commands and TalkBack.
 
 > “around you: three blue chairs in front; a black laptop on your right.”
 
@@ -22,11 +22,11 @@ nungil describes nearby objects, helps find people and belongings, reads printed
 - **reader:** read printed latin text, QR codes and barcodes aloud.
 - **walk mode:** receive obstacle, wall, step and stair alerts, with ARCore depth where supported.
 - **saved places:** remember locations and use route guidance or a direction beacon.
-- **voice control:** use english or korean commands with the wake word “Eye” or “눈길아”.
+- **voice control:** use english, korean or uzbek commands with the wake word “Eye”, “눈길아” or “Nigoh”.
 - **accessible interface:** 64 dp touch targets, captions, spoken labels, and light, dark and high-contrast themes.
 - **weather and clock:** view or hear the time, date and local weather from the home screen.
 
-vision models run locally. weather updates and online walking routes use the network; offline speech depends on the recognition engine and language packs installed on the phone.
+vision models run locally. weather updates and online walking routes use the network; offline speech in english and korean depends on the recognition engine and language packs installed on the phone. uzbek recognition is inside the app; the uzbek voice comes from the free RHVoice app.
 
 ---
 
@@ -78,8 +78,8 @@ Gradle downloads the configured models into `app/src/main/assets/` on the first 
 ### phone setup
 
 1. grant camera and microphone permissions; allow location for weather and saved places.
-2. install english and korean text-to-speech voices as needed.
-3. install offline speech recognition language packs if supported by the phone's recognition service.
+2. install english and korean text-to-speech voices as needed. for uzbek, install [RHVoice](https://f-droid.org/packages/com.github.olga_yakovleva.rhvoice.android/) and download an uzbek voice in it once (settings has a button for it while the voice is missing).
+3. install offline speech recognition language packs if supported by the phone's recognition service. uzbek needs none.
 4. hold the phone upright when scanning so camera directions match the heading calculations.
 
 ## 📚 dependencies
@@ -95,6 +95,7 @@ android dependencies are resolved by Gradle. versions below come from [app/build
 | LiteRT and GPU delegate | 1.4.2 — TensorFlow Lite model execution |
 | ML Kit | face detection 16.1.7, text recognition 16.0.1, barcode scanning 17.3.0 |
 | ARCore | 1.49.0 — walking depth |
+| Vosk android / small uzbek model | 0.3.75 / 0.22 — offline uzbek speech recognition |
 | Room | 2.7.2 — local persistence |
 | Navigation | 2.8.9 — screen navigation |
 | Material components | 1.12.0 — interface components |
@@ -146,6 +147,10 @@ python tools/places/make_bus_routes.py
 
 use the settings screen to change language, theme, detection model and scan preferences. voice controls also allow language switching and microphone control.
 
+### uzbek
+
+the app opens in uzbek when the phone's language is uzbek, or choose it in settings or by saying “uzbek” / “o‘zbekcha”. what was heard in uzbek is turned into the matching english command (`core/voice/UzCommands.kt`), so every screen understands it. android has no offline uzbek recognition or voice of its own, so recognition uses Vosk and speech uses RHVoice; without its voice the app says so and speaks english.
+
 ### builds without model downloads
 
 use `-PskipModels` for development checks that do not need model inference:
@@ -160,23 +165,26 @@ this skips model downloads; it does not supply missing model assets for device u
 
 use home to open **look around**, **find something**, **saved**, **live scan** or **walk mode**. history and settings are also available from home.
 
-say “Eye” or “눈길아” before a command. a wake word and command can be spoken together, for example “Eye, saved”.
+say “Eye”, “눈길아” or “Nigoh” before a command. a wake word and command can be spoken together, for example “Eye, saved”.
 
-| english | 한국어 | action |
-|---|---|---|
-| look around / full scan | 주변 둘러보기 | start a 360° scan |
-| live scan | 실시간 안내 | announce nearby objects |
-| find my bag | 가방 찾아줘 | find a target with beeps |
-| saved | 저장한 것 | open saved people and objects |
-| add person Ali | 사람 추가 민준 | enrol a person |
-| walk mode | 걷기 모드 | start walking alerts |
-| save this place as home | 여기를 집으로 저장해 줘 | save the current location |
-| take me home | 집까지 안내해 줘 | guide to a saved place |
-| read text | 글자 읽어 줘 | open the reader |
-| who is this / what is this | 누구야 / 이게 뭐야 | recognise a person or object |
-| repeat / stop / back / help | 다시 / 멈춰 / 뒤로 가 / 도움말 | control the current screen |
-| Korean / English | 한국어 / 영어 | switch language |
-| stop listening | 듣기 중지 | turn off the microphone |
+| english | 한국어 | o‘zbekcha | action |
+|---|---|---|---|
+| look around / full scan | 주변 둘러보기 | atrofga qara | start a 360° scan |
+| live scan | 실시간 안내 | jonli skaner | announce nearby objects |
+| find my bag | 가방 찾아줘 | sumkamni top | find a target with beeps |
+| saved | 저장한 것 | saqlanganlar | open saved people and objects |
+| add person Ali | 사람 추가 민준 | Ali ismli odam qo‘sh | enrol a person |
+| walk mode | 걷기 모드 | yurish rejimi | start walking alerts |
+| save this place as home | 여기를 집으로 저장해 줘 | buni uy deb saqla | save the current location |
+| take me home | 집까지 안내해 줘 | meni uyga olib bor | guide to a saved place |
+| read text | 글자 읽어 줘 | matnni o‘qi | open the reader |
+| who is this / what is this | 누구야 / 이게 뭐야 | bu kim / bu nima | recognise a person or object |
+| repeat / stop / back / help | 다시 / 멈춰 / 뒤로 가 / 도움말 | takrorla / to‘xta / orqaga / yordam | control the current screen |
+| nearest bus stop | 가까운 버스 정류장 | eng yaqin bekat | guide to the nearest stop |
+| last bus 12 | 12번 버스 막차 | o‘n ikkinchi avtobus qachongacha yuradi | answer from the timetable |
+| which bus is this | 이 버스 몇 번이야 | bu qaysi avtobus | read the number on a bus |
+| Korean / English | 한국어 / 영어 | inglizcha / koreyscha / o‘zbekcha | switch language |
+| stop listening | 듣기 중지 | mikrofonni o‘chir | turn off the microphone |
 
 tap the microphone button to speak; long-press it to toggle always-on voice listening. spoken output also appears in the caption bar.
 
@@ -232,6 +240,7 @@ check compilation and android lint:
 ## 📌 notes and limitations
 
 - the reader currently uses latin text recognition; korean OCR needs an additional model.
+- uzbek recognition was tested with computer voices on an emulator (41 of 42 commands right at the first guess, two voices), not yet with people or in the street.
 - depth alerts depend on ARCore support. without usable depth, walking feedback is limited to detections.
 - GPS is less reliable indoors; saved-place arrival accounts for reported location accuracy.
 - ARCore scene semantics is disabled because of device-specific stability problems.
@@ -254,10 +263,12 @@ check compilation and android lint:
 - [Pretendard](https://github.com/orioncactus/pretendard) — interface font.
 - [openrouteservice](https://openrouteservice.org) and OpenStreetMap contributors — routing and map data.
 - [Open-Meteo](https://open-meteo.com) — weather data.
+- [Vosk](https://alphacephei.com/vosk/) — uzbek speech recognition and its model.
+- [RHVoice](https://github.com/RHVoice/RHVoice) — uzbek speech, installed separately.
 - KRDS and the Wanted Design System — visual design references.
 
 ## ⚖️ license
 
 nungil is released under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. see [LICENSE](LICENSE) for the terms.
 
-YOLO26 is licensed under AGPL-3.0. MediaPipe models and the referenced FaceNet project use Apache-2.0; Pretendard uses the SIL Open Font License. third-party components retain their respective licences.
+YOLO26 is licensed under AGPL-3.0. MediaPipe models, the referenced FaceNet project, Vosk and its uzbek model use Apache-2.0; Pretendard uses the SIL Open Font License. RHVoice is a separate app and is not distributed here; its uzbek voices are CC BY-NC-SA 4.0 (non-commercial). third-party components retain their respective licences.

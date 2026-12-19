@@ -33,6 +33,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupWithNavController
 import com.google.android.material.snackbar.Snackbar
+import android.net.Uri
 import com.nungil.R
 import com.nungil.contract.Buzz
 import com.nungil.contract.Dest
@@ -64,6 +65,9 @@ import com.nungil.core.ui.SettingsMath
 import com.nungil.core.ui.SettingPhrases
 import com.nungil.core.ui.ScreenHelp
 import com.nungil.core.ui.VoiceBargeIn
+import com.nungil.core.lang.Uz
+import com.nungil.core.voice.UzCommands
+import com.nungil.core.ui.VoicePick
 import com.nungil.core.ui.ShellPhrases
 import com.nungil.core.ui.SpeechStop
 import com.nungil.core.ui.TapHelpOffer
@@ -194,10 +198,23 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
      * ("Go so" came with "Go Seoul"; "Soul" with "Seoul"). [place] first, commands left out.
      */
     fun heardPlaces(place: String): List<String> =
-        (listOf(place) + lastGuesses.mapNotNull { guess ->
+        (listOf(place) + uzbekEndings(place) + lastGuesses.mapNotNull { guess ->
             (walkCommand(guess) as? WalkCommand.GoTo)?.place
                 ?: guess.takeIf { VoiceCommandParser.parse(it) is VoiceCommand.Unknown }
         }).map { it.trim().trimEnd('.', '!', '?') }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+    /** "Chorsuga" on "Where to?" is Chorsu. */
+    private fun uzbekEndings(place: String): List<String> = if (uiLang == Lang.UZ) UzCommands.withoutDirection(place) else emptyList()
+
+    /** What was heard, as a command every parser knows: Uzbek ones are said in English (UzCommands). */
+    private fun command(heard: String): String = if (uiLang == Lang.UZ) UzCommands.english(heard) else heard
+
+    /**
+     * What a waiting screen gets: an answer it [accepts] as the command it is ("ha" is "yes"), anything else as it was
+     * [said], a name. The Uzbek recognizer writes everything small: "kamola" is Kamola on the screen.
+     */
+    private fun wordsFor(accepts: ((String) -> Boolean)?, heard: String, said: String): String =
+        if (uiLang != Lang.UZ || accepts?.invoke(heard) == true) heard else Uz.cap(UzCommands.withoutWakeWord(said))
 
     private val guide = VoiceGuide()
 
@@ -302,14 +319,14 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
                 tts.resumeAfterUser()
                 tones.resumeAfterUser()
             },
-            understood = ::understood,
-            answersNow = { dictationEarly && dictation != null && dictationAccepts?.invoke(it) == true },
+            understood = { understood(command(it)) },
+            answersNow = { dictationEarly && dictation != null && dictationAccepts?.invoke(command(it)) == true },
             onGuesses = { guesses ->
-                lastGuesses = guesses
+                lastGuesses = guesses.map { command(it) }
                 if (guesses.size > 1) Log.i(TAG, "Guesses: " + guesses.joinToString(" | "))
             },
             bias = { (currentScreen() as? WalkFragment)?.placeWords().orEmpty() },
-            bargesIn = { words -> !tts.reading || isCommand(words) },
+            bargesIn = { words -> !tts.reading || isCommand(command(words)) },
             onHeard = ::onHeard,
             onProblem = ::onVoiceProblem,
         )
@@ -341,6 +358,8 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
 
     override fun onResume() {
         super.onResume()
+        // The user may come back with the missing voice installed.
+        tts.lookForVoice()
         // Listen the whole time the app is in front (never in the background); on by default.
         if (prefs.voiceOn) {
             if (hasMic()) {
@@ -395,7 +414,9 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         ensureMic {
             haptics.buzz(Buzz.TAP)
             tts.whenQuiet {
-                voice.listenOnce { text ->
+                voice.listenOnce { said ->
+                    val text = wordsFor(dictationAccepts, command(said), said)
+                    dictationAccepts = null
                     if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) onText(text)
                 }
             }
@@ -456,7 +477,9 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         }
     }
 
-    private fun onHeard(heard: String) {
+    private fun onHeard(said: String) {
+        val heard = command(said)
+        if (heard != said) Log.i(TAG, "Uzbek \"$said\" -> \"$heard\"")
         // The answer to the help offer, though "ok", "go ahead" or "help" are commands too, and with no wake
         // word: the tap that asked was the user's, and the app is mostly asleep on Home (the phone).
         helpAsked?.let { asked ->
@@ -488,7 +511,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         // "Last bus 12" is a question on every screen too; before the clock, which takes every "몇 시". Not the app's
         // own answer heard by the microphone.
         if (dictation == null || dictationAccepts != null) BusAsk.of(text)?.let { ask ->
-            if (VoiceBargeIn.mostlyEcho(text, tts.recentSpeech())) return
+            if (VoiceBargeIn.mostlyEcho(said, tts.recentSpeech())) return
             Log.i(TAG, "Heard \"$text\" -> $ask")
             answer(ask)
             return
@@ -526,7 +549,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         Log.i(TAG, "Heard \"$text\" -> $command")
         // The app's own sentence, one word misheard, is not a command: "Hold the phone still." came back as
         // "Close the phone" and went Back in the middle of learning an item (the logs).
-        if (command !is VoiceCommand.Unknown && VoiceBargeIn.mostlyEcho(text, tts.recentSpeech())) {
+        if (command !is VoiceCommand.Unknown && VoiceBargeIn.mostlyEcho(said, tts.recentSpeech())) {
             Log.i(TAG, "Ignored \"$text\": the app's own words")
             return
         }
@@ -547,11 +570,12 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         }
         val claim = dictation
         if (claim != null && command is VoiceCommand.Unknown) {
+            val words = wordsFor(dictationAccepts, command.text, said)
             dictation = null
             dictationOwner = null
             dictationAccepts = null
             dictationEarly = false
-            claim(command.text)
+            claim(words)
             return
         }
         // A long sentence is people talking nearby (a lecture in class, 2026-10-13): no "I did not understand".
@@ -991,11 +1015,25 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
     private fun onVoiceChoice(choice: VoiceChoice) {
         voiceChoice = choice
         if (choice.notice == null) return
-        Snackbar.make(binding.root, R.string.voice_korean_voice_missing, Snackbar.LENGTH_LONG)
+        val uzbek = uiLang == Lang.UZ
+        Snackbar.make(binding.root, if (uzbek) R.string.voice_uzbek_voice_missing else R.string.voice_korean_voice_missing, Snackbar.LENGTH_LONG)
             .setAction(R.string.voice_install) {
-                runCatching { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
+                if (uzbek) installUzbekVoice() else runCatching { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
             }
             .show()
+    }
+
+    /** Uzbek was chosen and nothing on the phone speaks it yet (Settings shows the button). */
+    val uzbekVoiceMissing: Boolean get() = uiLang == Lang.UZ && voiceChoice?.notice != null
+
+    /** RHVoice, where its Uzbek voice is downloaded; when the app itself is missing, the store or its F-Droid page. */
+    fun installUzbekVoice() {
+        val tries = listOfNotNull(
+            packageManager.getLaunchIntentForPackage(VoicePick.RHVOICE),
+            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${VoicePick.RHVOICE}")),
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/packages/${VoicePick.RHVOICE}/")),
+        )
+        tries.any { runCatching { startActivity(it) }.isSuccess }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

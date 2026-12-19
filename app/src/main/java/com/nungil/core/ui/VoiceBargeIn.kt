@@ -106,8 +106,31 @@ object VoiceBargeIn {
         "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
     ).withIndex().associate { (n, word) -> word to n.toString() }
 
-    private fun words(text: String): List<String> =
-        text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.map { NUMBERS[it] ?: it }
+    private val UNITS_UZ = listOf("bir", "ikki", "uch", "tort", "besh", "olti", "yetti", "sakkiz", "toqqiz")
+    private val TENS_UZ = listOf("on", "yigirma", "ottiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "toqson")
+
+    /** "To‘xta" is one word, and the recognizer writes another apostrophe than the app's texts have. */
+    private val APOSTROPHE = Regex("(?<=\\p{L})['`‘’ʻʼ](?=\\p{L})")
+
+    private fun words(text: String): List<String> = uzbekNumbers(
+        text.lowercase().replace(APOSTROPHE, "").split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.map { NUMBERS[it] ?: it },
+    )
+
+    /** "O‘n ikkinchi avtobus" as "12 avtobus", the way the app writes it. */
+    private fun uzbekNumbers(words: List<String>): List<String> {
+        val out = ArrayList<String>(words.size)
+        var tens = 0
+        for (word in words) {
+            // "Birinchi" is bir-inchi, "ikkinchi" is ikki-nchi.
+            val bare = word.removeSuffix("nchi").let { if (it in UNITS_UZ || it in TENS_UZ) it else it.removeSuffix("i") }
+            val unit = UNITS_UZ.indexOf(bare) + 1
+            val ten = (TENS_UZ.indexOf(bare) + 1) * 10
+            if (unit > 0 && tens > 0) out[out.lastIndex] = (tens + unit).toString()
+            else out += if (unit > 0) unit.toString() else if (ten > 0) ten.toString() else word
+            tens = ten
+        }
+        return out
+    }
 
     private fun joined(text: String): String = words(text).joinToString("")
 }

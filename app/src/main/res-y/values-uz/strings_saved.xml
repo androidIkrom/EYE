@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner Y. Saved list, saved people and face enrolment. -->
+<resources>
+    <string name="saved_title">Saqlanganlar</string>
+    <string name="saved_subtitle">Men taniydigan odamlar, mashinalar va narsalar.</string>
+    <string name="saved_tab_people">Odamlar</string>
+    <string name="saved_tab_cars">Mashinalar</string>
+    <string name="saved_tab_objects">Narsalar</string>
+    <string name="saved_add_person">Odam qo‘shish</string>
+    <string name="saved_add_car">Mashina qo‘shish</string>
+    <string name="saved_add_object">Narsa qo‘shish</string>
+    <string name="saved_empty_people">Hali hech kim saqlanmagan. Odam qo‘shing, uni ismi bilan aytaman.</string>
+    <string name="saved_empty_cars">Hali mashina saqlanmagan.</string>
+    <string name="saved_empty_objects">Hali narsa saqlanmagan. Sumka yoki kalitingizni qo‘shing, men ularni topib beraman.</string>
+    <string name="saved_person_subtitle">Odam</string>
+    <string name="saved_row_description">%1$s, %2$s</string>
+    <string name="saved_item_old">Eski usulda o‘rganilgan: qaytadan qo‘shing</string>
+
+    <string name="person_find">Bu odamni topish</string>
+    <string name="person_rename">Ismini o‘zgartirish</string>
+    <string name="person_delete">O‘chirish</string>
+    <string name="person_photo">%1$s surati</string>
+    <string name="person_rename_title">Yangi ism</string>
+    <string name="person_rename_speak">Aytish</string>
+    <string name="person_ok">Saqlash</string>
+    <string name="person_cancel">Bekor qilish</string>
+    <string name="person_delete_confirm">O‘chirish uchun yana bosing</string>
+    <string name="person_delete_tap_again">Tasdiqlash uchun o‘chirish tugmasini yana bosing.</string>
+    <string name="person_deleted">O‘chirildi.</string>
+    <string name="person_renamed">Yangi ism: %1$s.</string>
+    <string name="person_delete_again">Tasdiqlash uchun yana o‘chir deng.</string>
+    <string name="person_not_found">Bu odam endi saqlanganlar orasida yo‘q.</string>
+
+    <string name="person_add_title">Bu kim?</string>
+    <string name="person_add_subtitle">Ismini ayting yoki yozing, keyin kamerani tanlang.</string>
+    <string name="person_add_hint">Ismi</string>
+    <string name="person_add_ask">Uning ismi nima?</string>
+    <string name="person_add_other">Boshqa odam (orqa kamera)</string>
+    <string name="person_add_me">Men (old kamera)</string>
+    <string name="person_add_start">Boshlash</string>
+    <string name="person_add_need_name">Avval ismini ayting.</string>
+    <string name="person_add_named">Ismi: %1$s.</string>
+
+    <string name="enroll_title">O‘rganilmoqda: %1$s</string>
+    <string name="enroll_start">Boshlash</string>
+    <string name="enroll_pause">To‘xtatib turish</string>
+    <string name="enroll_resume">Davom etish</string>
+    <string name="enroll_model_missing">Bu telefonda yuzni tanib bo‘lmaydi.</string>
+    <string name="enroll_progress">Jarayon</string>
+</resources>

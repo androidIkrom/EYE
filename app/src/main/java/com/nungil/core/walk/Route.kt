@@ -3,6 +3,7 @@ package com.nungil.core.walk
 import com.nungil.contract.Lang
 import com.nungil.core.lang.Josa
 import com.nungil.core.lang.KoNumbers
+import com.nungil.core.lang.Uz
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.cos
@@ -413,8 +414,18 @@ object RoutePhrases {
         12 to "왼쪽 길로 가세요", 13 to "오른쪽 길로 가세요",
     )
 
-    fun typePhrase(type: Int, lang: Lang): String =
-        if (lang == Lang.KO) KO[type] ?: "계속 가세요" else EN[type] ?: "continue"
+    private val UZ = mapOf(
+        0 to "chapga buriling", 1 to "o‘ngga buriling", 2 to "chapga keskin buriling", 3 to "o‘ngga keskin buriling",
+        4 to "biroz chapga buriling", 5 to "biroz o‘ngga buriling", 6 to "to‘g‘ri yuring", 7 to "aylanma yo‘lga kiring",
+        8 to "aylanma yo‘ldan chiqing", 9 to "orqaga buriling", 10 to "yetib keldingiz", 11 to "yurishni boshlang",
+        12 to "chap tomondan yuring", 13 to "o‘ng tomondan yuring",
+    )
+
+    fun typePhrase(type: Int, lang: Lang): String = when (lang) {
+        Lang.EN -> EN[type] ?: "continue"
+        Lang.KO -> KO[type] ?: "계속 가세요"
+        Lang.UZ -> UZ[type] ?: "yo‘lda davom eting"
+    }
 
     /** English instruction, or the type phrase when the instruction is empty. */
     private fun what(step: RouteStep, lang: Lang): String =
@@ -424,21 +435,31 @@ object RoutePhrases {
     fun distance(metres: Float, stepLengthM: Float?, lang: Lang): String {
         if (stepLengthM != null) {
             val n = StepLength.steps(metres, stepLengthM)
-            return if (lang == Lang.KO) KoNumbers.count(n, "걸음") else if (n == 1) "1 step" else "$n steps"
+            return lang.pick(if (n == 1) "1 step" else "$n steps", KoNumbers.count(n, "걸음"), "$n qadam")
         }
         val m = max(5, (metres / 5f).roundToInt() * 5)
-        return if (lang == Lang.KO) "${m}미터" else "$m metres"
+        return lang.pick("$m metres", "${m}미터", "$m metr")
     }
 
     fun prepare(step: RouteStep, metres: Float, stepLengthM: Float?, lang: Lang): String {
         val d = distance(metres, stepLengthM, lang)
-        return if (lang == Lang.KO) "$d 앞에서 ${typePhrase(step.type, lang)}." else "In $d, ${what(step, lang).replaceFirstChar { it.lowercase() }}."
+        return lang.pick(
+            "In $d, ${what(step, lang).replaceFirstChar { it.lowercase() }}.",
+            "$d 앞에서 ${typePhrase(step.type, lang)}.",
+            "${d}dan keyin ${typePhrase(step.type, lang)}.",
+        )
     }
 
     fun turn(step: RouteStep, lang: Lang): String =
-        if (lang == Lang.KO) "지금 ${typePhrase(step.type, lang)}." else "${typePhrase(step.type, lang).replaceFirstChar { it.uppercase() }} now."
+        lang.pick(
+            "${typePhrase(step.type, lang).replaceFirstChar { it.uppercase() }} now.",
+            "지금 ${typePhrase(step.type, lang)}.",
+            "Hozir ${typePhrase(step.type, lang)}.",
+        )
 
     fun arrived(name: String, lang: Lang, side: Side? = null): String = when {
+        lang == Lang.UZ && side != null -> "Yetib keldingiz: $name, ${sideUz(side)} tomoningizda."
+        lang == Lang.UZ -> "Yetib keldingiz: $name."
         lang == Lang.KO && side != null -> "${name}에 도착했어요. ${sideKo(side)}에 있어요."
         lang == Lang.KO -> "${name}에 도착했어요."
         side != null -> "You have arrived at $name, on your ${sideEn(side)}."
@@ -448,6 +469,7 @@ object RoutePhrases {
     /** Added on the way in and on arrival; empty for a place that is not on the road. */
     fun onRoad(place: Place, lang: Lang): String = when {
         !place.onRoad -> ""
+        lang == Lang.UZ -> " Xaritada u yo‘lning o‘zida belgilangan. Yo‘lakda turing."
         lang == Lang.KO -> " 지도에는 차도 위로 표시돼 있어요. 인도에 계세요."
         else -> " The map marks it on the road. Stay on the sidewalk."
     }
@@ -455,16 +477,22 @@ object RoutePhrases {
     /** "Seoul Station in 50 metres, on your right." (spec §5) */
     fun approach(name: String, metres: Float, side: Side?, lang: Lang): String {
         val d = WalkPhrases.far(metres.toDouble(), lang)
+        if (lang == Lang.UZ) return "$d qoldi: $name" + (side?.let { ", ${sideUz(it)} tomoningizda" } ?: "") + "."
         if (lang == Lang.KO) return "$d 앞${side?.let { " ${sideKo(it)}" } ?: ""}에 ${Josa.iGa(name)} 있어요."
         return "$name in $d" + (side?.let { ", on your ${sideEn(it)}" } ?: "") + "."
     }
 
     fun wrongWay(lang: Lang): String =
-        if (lang == Lang.KO) "경로에서 멀어지고 있어요. 뒤로 돌아가세요." else "You are walking away from the route. Turn around."
+        lang.pick(
+            "You are walking away from the route. Turn around.",
+            "경로에서 멀어지고 있어요. 뒤로 돌아가세요.",
+            "Yo‘nalishdan uzoqlashyapsiz. Orqaga buriling.",
+        )
 
     /** "Next, turn right onto Park Road in 80 metres." / after the last turn "Next, Seoul Station in 80 metres." */
     fun next(state: GoState, name: String, lang: Lang): String {
         val d = WalkPhrases.far(state.toTargetM.toDouble(), lang)
+        if (lang == Lang.UZ) return if (state.final) "Keyingisi: ${d}dan keyin $name." else "Keyingisi: ${d}dan keyin ${state.instruction.replaceFirstChar { it.lowercase() }}."
         if (lang == Lang.KO) return if (state.final) "다음은 $d 앞 ${name}이에요." else "다음은 $d 후 ${state.instruction}."
         val what = if (state.final) name else state.instruction.replaceFirstChar { it.lowercase() }
         return "Next, $what in $d."
@@ -473,12 +501,15 @@ object RoutePhrases {
     /** [name] null: the next turn; else the destination (after the last turn, or by beacon). */
     fun whichWay(clock: Int, metres: Float, name: String?, lang: Lang): String {
         val d = WalkPhrases.far(metres.toDouble(), lang)
+        if (lang == Lang.UZ) return "${name ?: "Keyingi burilish"} soat $clock yo‘nalishida, $d."
         if (lang == Lang.KO) return if (name == null) "다음 갈림길은 ${clock}시 방향, ${d}예요." else "${Josa.eunNeun(name)} ${clock}시 방향, ${d}예요."
         return if (name == null) "The next turn is at $clock o'clock, $d." else "$name is at $clock o'clock, $d."
     }
 
     /** The direction said every 10 s, so the walker stays on the way: "Go at 2 o'clock." / "Go straight ahead." */
     fun goClock(clock: Int, lang: Lang): String = when {
+        lang == Lang.UZ && clock == 12 -> "To‘g‘riga yuring."
+        lang == Lang.UZ -> "Soat $clock yo‘nalishida yuring."
         lang == Lang.KO && clock == 12 -> "앞으로 곧장 가세요."
         lang == Lang.KO -> "${clock}시 방향으로 가세요."
         clock == 12 -> "Go straight ahead."
@@ -486,17 +517,30 @@ object RoutePhrases {
     }
 
     fun noHeading(lang: Lang): String =
-        if (lang == Lang.KO) "아직 방향을 알 수 없어요. 휴대폰을 세워 들고 다시 물어봐 주세요."
-        else "I can't tell the direction yet. Hold the phone up and ask again."
+        lang.pick(
+            "I can't tell the direction yet. Hold the phone up and ask again.",
+            "아직 방향을 알 수 없어요. 휴대폰을 세워 들고 다시 물어봐 주세요.",
+            "Yo‘nalishni hali ayta olmayman. Telefonni tik ushlab, qayta so‘rang.",
+        )
 
     fun noRouteRunning(lang: Lang): String =
-        if (lang == Lang.KO) "안내 중인 경로가 없어요. 어디로 가자고 말해 주세요." else "No route is running. Say go to, and a place."
+        lang.pick(
+            "No route is running. Say go to, and a place.",
+            "안내 중인 경로가 없어요. 어디로 가자고 말해 주세요.",
+            "Hozir yo‘l ko‘rsatilmayapti. Qayerga borishni ayting.",
+        )
 
     fun gpsWeak(lang: Lang): String =
-        if (lang == Lang.KO) "GPS 신호가 약해서 안내가 정확하지 않을 수 있어요." else "The GPS signal is weak, directions may be off."
+        lang.pick(
+            "The GPS signal is weak, directions may be off.",
+            "GPS 신호가 약해서 안내가 정확하지 않을 수 있어요.",
+            "GPS signali kuchsiz, yo‘nalish noaniq bo‘lishi mumkin.",
+        )
 
     /** "You are on Sejong-daero, near Seoul Station." [near]: a saved place or the destination within 300 m. */
     fun whereAmI(street: String, near: String?, lang: Lang): String = when {
+        lang == Lang.UZ && near != null -> "Siz turgan ko‘cha: $street, $near yaqinida."
+        lang == Lang.UZ -> "Siz turgan ko‘cha: $street."
         lang == Lang.KO && near != null -> "지금 ${street}에 있어요, $near 근처예요."
         lang == Lang.KO -> "지금 ${street}에 있어요."
         near != null -> "You are on $street, near $near."
@@ -504,33 +548,47 @@ object RoutePhrases {
     }
 
     fun cannotLookUp(lang: Lang): String =
-        if (lang == Lang.KO) "지금은 거리 이름을 찾을 수 없어요." else "I can't look up the street now."
+        lang.pick("I can't look up the street now.", "지금은 거리 이름을 찾을 수 없어요.", "Hozir ko‘cha nomini aniqlay olmayman.")
 
     fun updatesOff(lang: Lang): String =
-        if (lang == Lang.KO) "1분마다 안내를 껐어요. 언제든 얼마나 남았는지 물어보세요." else "Minute updates off. Ask how far any time."
+        lang.pick(
+            "Minute updates off. Ask how far any time.",
+            "1분마다 안내를 껐어요. 언제든 얼마나 남았는지 물어보세요.",
+            "Har daqiqalik xabarlar o‘chirildi. Qancha qoldi deb istalgan payt so‘rang.",
+        )
 
     fun updatesOn(lang: Lang): String =
-        if (lang == Lang.KO) "1분마다 안내를 켰어요." else "Minute updates on."
+        lang.pick("Minute updates on.", "1분마다 안내를 켰어요.", "Har daqiqalik xabarlar yoqildi.")
 
     private fun sideEn(side: Side) = if (side == Side.RIGHT) "right" else "left"
+
+    private fun sideUz(side: Side) = if (side == Side.RIGHT) "o‘ng" else "chap"
 
     private fun sideKo(side: Side) = if (side == Side.RIGHT) "오른쪽" else "왼쪽"
 
     fun offRoute(lang: Lang): String =
-        if (lang == Lang.KO) "경로를 벗어났어요. 새 경로를 찾을게요." else "Off the route, finding a new one."
+        lang.pick("Off the route, finding a new one.", "경로를 벗어났어요. 새 경로를 찾을게요.", "Yo‘ldan chiqib ketdingiz, yangisini topaman.")
 
     fun unavailable(lang: Lang): String =
-        if (lang == Lang.KO) "경로를 찾을 수 없어서 방향으로 안내할게요." else "Route is not available, guiding you by direction."
+        lang.pick(
+            "Route is not available, guiding you by direction.",
+            "경로를 찾을 수 없어서 방향으로 안내할게요.",
+            "Yo‘l topilmadi, yo‘nalish bo‘yicha olib boraman.",
+        )
 
     fun notSetUp(lang: Lang): String =
-        if (lang == Lang.KO) "길 안내가 설정되지 않아서 방향으로 안내할게요." else "Navigation is not set up, guiding you by direction."
+        lang.pick(
+            "Navigation is not set up, guiding you by direction.",
+            "길 안내가 설정되지 않아서 방향으로 안내할게요.",
+            "Navigatsiya sozlanmagan, yo‘nalish bo‘yicha olib boraman.",
+        )
 
     fun noRoute(lang: Lang): String =
-        if (lang == Lang.KO) "그곳으로 가는 걷는 길을 찾지 못했어요." else "I could not find a walking route there."
+        lang.pick("I could not find a walking route there.", "그곳으로 가는 걷는 길을 찾지 못했어요.", "U yerga piyoda yo‘l topa olmadim.")
 
     fun started(name: String, totalM: Float, lang: Lang): String {
         val d = WalkPhrases.far(totalM.toDouble(), lang)
-        return if (lang == Lang.KO) "${name}까지 $d 안내할게요." else "Guiding you to $name, $d."
+        return lang.pick("Guiding you to $name, $d.", "${name}까지 $d 안내할게요.", "${Uz.ga(name)} olib boraman, $d.")
     }
 
     /** The next instruction as shown on screen: openrouteservice's English text, or the turn in Korean. */
@@ -542,15 +600,16 @@ object RoutePhrases {
     fun goDistance(toTargetM: Float, remainingM: Float, lang: Lang): String {
         val next = WalkPhrases.far(toTargetM.toDouble(), lang)
         val left = WalkPhrases.far(remainingM.toDouble(), lang)
-        return if (lang == Lang.KO) "$next 후 · $left 남았어요" else "In $next · $left left"
+        return lang.pick("In $next · $left left", "$next 후 · $left 남았어요", "${next}dan keyin · $left qoldi")
     }
 
     /** "less than a minute" under 45 s, "about 6 minutes", "about 1 hour 20 minutes" (spec §1). */
     fun timeLeft(seconds: Float, lang: Lang): String {
-        if (seconds < LESS_THAN_A_MINUTE_S) return if (lang == Lang.KO) "1분도 안 걸려요" else "less than a minute"
+        if (seconds < LESS_THAN_A_MINUTE_S) return lang.pick("less than a minute", "1분도 안 걸려요", "bir daqiqadan kam")
         val minutes = (seconds / 60f).roundToInt().coerceAtLeast(1)
         val h = minutes / 60
         val m = minutes % 60
+        if (lang == Lang.UZ) return "taxminan " + listOfNotNull("$h soat".takeIf { h > 0 }, "$m daqiqa".takeIf { m > 0 }).joinToString(" ")
         if (lang == Lang.KO) return if (h == 0) "약 ${m}분" else if (m == 0) "약 ${h}시간" else "약 ${h}시간 ${m}분"
         fun unit(n: Int, one: String) = if (n == 1) "1 $one" else "$n ${one}s"
         return "about " + when {
@@ -565,6 +624,8 @@ object RoutePhrases {
         val d = WalkPhrases.far(remainingM.toDouble(), lang)
         val t = timeLeft(seconds, lang)
         return when {
+            lang == Lang.UZ && straight -> "To‘g‘ri chiziq bo‘ylab $d, $t."
+            lang == Lang.UZ -> "$d qoldi, $t."
             lang == Lang.KO && straight -> "직선으로 $d, $t."
             lang == Lang.KO -> "$d 남았어요, $t."
             straight -> "$d in a straight line, $t."
@@ -574,20 +635,21 @@ object RoutePhrases {
 
     private const val LESS_THAN_A_MINUTE_S = 45f
 
-    fun whereTo(lang: Lang): String = if (lang == Lang.KO) "어디로 갈까요?" else "Where to?"
+    fun whereTo(lang: Lang): String = lang.pick("Where to?", "어디로 갈까요?", "Qayerga boramiz?")
 
     fun headTo(name: String, lang: Lang): String =
-        if (lang == Lang.KO) "${WalkPhrases.euro(name)} 가세요" else "Head to $name"
+        lang.pick("Head to $name", "${WalkPhrases.euro(name)} 가세요", "$name tomonga yuring")
 
     fun navigationStopped(lang: Lang): String =
-        if (lang == Lang.KO) "길 안내를 멈췄어요." else "Navigation stopped."
+        lang.pick("Navigation stopped.", "길 안내를 멈췄어요.", "Yo‘l ko‘rsatish to‘xtatildi.")
 
     fun attribution(lang: Lang): String =
-        if (lang == Lang.KO) "경로 제공 openrouteservice, 지도 데이터 OpenStreetMap 기여자." else ATTRIBUTION
+        lang.pick(ATTRIBUTION, "경로 제공 openrouteservice, 지도 데이터 OpenStreetMap 기여자.", "Yo‘nalish: openrouteservice, xarita ma’lumotlari: OpenStreetMap ishtirokchilari.")
 
     /** Geocode confirmation: "Seoul Station, 400 metres away. Say yes to go." With [more] places, also how to hear the next. */
     fun confirm(label: String, metres: Double, lang: Lang, more: Boolean = false): String {
         val d = WalkPhrases.far(metres, lang)
+        if (lang == Lang.UZ) return "$label, $d. Borish uchun ha deng" + if (more) ", boshqasi uchun keyingisi deng." else "."
         return if (lang == Lang.KO) {
             if (more) "$label, $d 거리예요. 가려면 네, 다른 곳은 다음이라고 말해 주세요." else "$label, $d 거리예요. 가려면 네라고 말해 주세요."
         } else {
@@ -598,30 +660,45 @@ object RoutePhrases {
     /** A place that exists but is out of walking reach: say so instead of "I could not find that place". */
     fun tooFar(name: String, metres: Double, lang: Lang): String {
         val d = WalkPhrases.far(metres, lang)
-        return if (lang == Lang.KO) "${name}까지 ${d}예요. 걸어가기에는 너무 멀어요." else "$name is $d away. That is too far to walk."
+        return lang.pick(
+            "$name is $d away. That is too far to walk.",
+            "${name}까지 ${d}예요. 걸어가기에는 너무 멀어요.",
+            "${name}gacha $d. Piyoda borish uchun juda uzoq.",
+        )
     }
 
     /** The place search did not answer (no network, or the day's quota is used up): not "no such place". */
     fun searchUnavailable(lang: Lang): String =
-        if (lang == Lang.KO) "지금은 장소를 검색할 수 없어요. 잠시 후에 다시 해 주세요." else "Place search is not available right now. Try again later."
+        lang.pick(
+            "Place search is not available right now. Try again later.",
+            "지금은 장소를 검색할 수 없어요. 잠시 후에 다시 해 주세요.",
+            "Hozir joy qidirib bo‘lmayapti. Birozdan keyin urinib ko‘ring.",
+        )
 
     fun noSavedHome(lang: Lang): String =
-        if (lang == Lang.KO) "아직 집으로 저장된 곳이 없어요. 집에 있을 때 '여기를 집으로 저장해 줘'라고 말해 주세요."
-        else "No place is saved as home yet. When you are there, say: save this place as home."
+        lang.pick(
+            "No place is saved as home yet. When you are there, say: save this place as home.",
+            "아직 집으로 저장된 곳이 없어요. 집에 있을 때 '여기를 집으로 저장해 줘'라고 말해 주세요.",
+            "Uyingiz hali saqlanmagan. Uyda turganingizda buni uy deb saqla deng.",
+        )
 
     /** Every place found, numbered: "1: Bus Terminal, 400 metres. 2: … Say the number." */
     fun options(places: List<Pair<String, Double>>, lang: Lang): String {
         val list = places.mapIndexed { i, (name, metres) ->
-            if (lang == Lang.KO) "${i + 1}번, $name, ${WalkPhrases.far(metres, lang)}." else "${i + 1}: $name, ${WalkPhrases.far(metres, lang)}."
+            lang.pick(
+                "${i + 1}: $name, ${WalkPhrases.far(metres, lang)}.",
+                "${i + 1}번, $name, ${WalkPhrases.far(metres, lang)}.",
+                "${i + 1}: $name, ${WalkPhrases.far(metres, lang)}.",
+            )
         }.joinToString(" ")
-        return if (lang == Lang.KO) "$list 번호를 말해 주세요." else "$list Say the number."
+        return lang.pick("$list Say the number.", "$list 번호를 말해 주세요.", "$list Raqamini ayting.")
     }
 
     fun askAgain(lang: Lang): String =
-        if (lang == Lang.KO) "가려면 네, 다른 곳은 다음이라고 말해 주세요." else "Say yes to go, or next."
+        lang.pick("Say yes to go, or next.", "가려면 네, 다른 곳은 다음이라고 말해 주세요.", "Borish uchun ha, boshqasi uchun keyingisi deng.")
 
     fun noMorePlaces(lang: Lang): String =
-        if (lang == Lang.KO) "더 찾은 곳이 없어요. 어디로 갈까요?" else "No more places. Where to?"
+        lang.pick("No more places. Where to?", "더 찾은 곳이 없어요. 어디로 갈까요?", "Boshqa joy yo‘q. Qayerga boramiz?")
 
     fun isYes(text: String): Boolean = GoAnswer.of(text) == GoAnswer.Yes
 

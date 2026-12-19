@@ -2,12 +2,14 @@ package com.nungil.core.people
 
 import com.nungil.contract.Lang
 import com.nungil.core.lang.Josa
+import com.nungil.core.lang.Uz
 
 /** What face enrolment says, in both languages. Spoken to the person being enrolled. */
 object EnrollPhrases {
     fun start(name: String, lang: Lang): String = when (lang) {
         Lang.EN -> "Learning $name's face."
         Lang.KO -> "$name 님 얼굴을 등록할게요."
+        Lang.UZ -> "$name yuzi o‘rganilmoqda."
     }
 
     fun prompt(pose: Pose, lang: Lang): String = when (lang) {
@@ -25,22 +27,32 @@ object EnrollPhrases {
             Pose.UP -> "고개를 살짝 들어 주세요."
             Pose.DOWN -> "고개를 살짝 숙여 주세요."
         }
+        Lang.UZ -> when (pose) {
+            Pose.STRAIGHT -> "Telefonga to‘g‘ri qarang."
+            Pose.LEFT -> "Boshingizni sekin bir tomonga buring."
+            Pose.RIGHT -> "Endi boshqa tomonga buring."
+            Pose.UP -> "Boshingizni biroz ko‘taring."
+            Pose.DOWN -> "Boshingizni biroz pastga tushiring."
+        }
     }
 
     /** Said once at the start: the whole sweep in one sentence. */
     fun sweep(lang: Lang): String = when (lang) {
         Lang.EN -> "Look straight at the phone, then slowly turn your head right, left, up and down."
         Lang.KO -> "휴대폰을 똑바로 본 다음, 고개를 오른쪽, 왼쪽, 위, 아래로 천천히 돌려 주세요."
+        Lang.UZ -> "Telefonga to‘g‘ri qarang, keyin boshingizni sekin o‘ngga, chapga, tepaga va pastga buring."
     }
 
     fun percent(percent: Int, lang: Lang): String = when (lang) {
         Lang.EN -> "$percent percent"
         Lang.KO -> "${percent}퍼센트"
+        Lang.UZ -> "$percent foiz"
     }
 
     fun done(name: String, lang: Lang): String = when (lang) {
         Lang.EN -> "All done. I will remember $name."
         Lang.KO -> "다 됐어요. ${Josa.eulReul(name)} 기억할게요."
+        Lang.UZ -> "Tayyor. ${Uz.ni(name)} eslab qoldim."
     }
 
     /** What to change when a seen face was not taken for [pose]; REPEAT says the pose's prompt again. */
@@ -61,16 +73,25 @@ object EnrollPhrases {
                 PoseHint.OTHER_SIDE -> "반대쪽으로 돌려 주세요."
                 PoseHint.REPEAT -> prompt(pose, lang)
             }
+            Lang.UZ -> when (hint) {
+                PoseHint.CLOSER -> "Biroz yaqinroq keling."
+                PoseHint.MORE -> if (tilt) "Yana biroz enggashtiring." else "Yana biroz buring."
+                PoseHint.LESS -> if (tilt) "Juda ko‘p. Biroz qaytaring." else "Juda ko‘p burildi. Biroz qaytaring."
+                PoseHint.OTHER_SIDE -> "Boshqa tomonga buring."
+                PoseHint.REPEAT -> prompt(pose, lang)
+            }
         }
     }
 
     fun noFace(lang: Lang): String = when (lang) {
         Lang.EN -> "I can't see a face. Hold the phone at face height."
         Lang.KO -> "얼굴이 보이지 않아요. 휴대폰을 얼굴 높이로 들어 주세요."
+        Lang.UZ -> "Yuz ko‘rinmayapti. Telefonni yuz balandligida ushlang."
     }
 
     fun paused(lang: Lang): String = when (lang) {
         Lang.EN -> "Paused. Nothing is saved until the end."
         Lang.KO -> "잠시 멈췄어요. 끝까지 해야 저장돼요."
+        Lang.UZ -> "To‘xtatib turildi. Oxirigacha yetmaguncha hech narsa saqlanmaydi."
     }
 }

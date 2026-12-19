@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. First-launch introduction. -->
+<resources>
+    <string name="onboarding_headline">Salom, men Nungilman</string>
+    <string name="onboarding_body">Atrofingizda nima borligini faqat shu telefon yordamida, internetsiz ham aytib beraman.</string>
+    <string name="onboarding_try_saying">Shunday deb ko‘ring</string>
+    <string name="onboarding_command_scan">“Nigoh, atrofga qara”</string>
+    <string name="onboarding_command_find">“Sumkamni top”</string>
+    <string name="onboarding_command_saved">“Nigoh, to‘xta”</string>
+    <string name="onboarding_start">Boshlash</string>
+</resources>

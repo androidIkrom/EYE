@@ -21,6 +21,8 @@ object ScreenGuide {
     private val positionsEn = arrayOf("top left", "top", "top right", "left", "middle", "right", "bottom left", "bottom", "bottom right")
     private val positionsKo = arrayOf("왼쪽 위", "위", "오른쪽 위", "왼쪽", "가운데", "오른쪽", "왼쪽 아래", "아래", "오른쪽 아래")
 
+    private val positionsUz = arrayOf("tepada chapda", "tepada", "tepada o‘ngda", "chapda", "o‘rtada", "o‘ngda", "pastda chapda", "pastda", "pastda o‘ngda")
+
     fun position(x: Float, y: Float, width: Float, height: Float, lang: Lang): String {
         fun third(v: Float, size: Float) = when {
             v < size / 3f -> 0
@@ -28,34 +30,39 @@ object ScreenGuide {
             else -> 2
         }
         val i = third(y, height) * 3 + third(x, width)
-        return if (lang == Lang.KO) positionsKo[i] else positionsEn[i]
+        return when (lang) {
+            Lang.EN -> positionsEn
+            Lang.KO -> positionsKo
+            Lang.UZ -> positionsUz
+        }[i]
     }
 
     fun describeControl(label: String, kind: ControlKind, checked: Boolean?, enabled: Boolean, lang: Lang): String {
         val ko = lang == Lang.KO
         val parts = mutableListOf(label)
         when (kind) {
-            ControlKind.BUTTON -> parts += if (ko) "버튼" else "button"
-            ControlKind.SWITCH -> parts += if (ko) "스위치" else "switch"
-            ControlKind.SLIDER -> parts += if (ko) "슬라이더" else "slider"
-            ControlKind.TEXT_FIELD -> parts += if (ko) "입력창" else "text box"
+            ControlKind.BUTTON -> parts += lang.pick("button", "버튼", "tugma")
+            ControlKind.SWITCH -> parts += lang.pick("switch", "스위치", "almashtirgich")
+            ControlKind.SLIDER -> parts += lang.pick("slider", "슬라이더", "surgich")
+            ControlKind.TEXT_FIELD -> parts += lang.pick("text box", "입력창", "matn maydoni")
             ControlKind.TEXT -> Unit
         }
         if (checked != null) {
             parts += if (kind == ControlKind.SWITCH) {
-                if (checked) (if (ko) "켜짐" else "on") else (if (ko) "꺼짐" else "off")
+                if (checked) (lang.pick("on", "켜짐", "yoqilgan")) else (lang.pick("off", "꺼짐", "o‘chirilgan"))
             } else {
-                if (checked) (if (ko) "선택됨" else "selected") else (if (ko) "선택 안 됨" else "not selected")
+                if (checked) (lang.pick("selected", "선택됨", "tanlangan")) else (lang.pick("not selected", "선택 안 됨", "tanlanmagan"))
             }
         }
-        if (!enabled) parts += if (ko) "사용할 수 없음" else "unavailable"
+        if (!enabled) parts += lang.pick("unavailable", "사용할 수 없음", "hozir ishlamaydi")
         return parts.joinToString(", ")
     }
 
     fun summary(items: List<GuideItem>, width: Float, height: Float, lang: Lang): String {
         val ko = lang == Lang.KO
-        if (items.isEmpty()) return if (ko) "이 화면에는 누를 것이 없어요." else "Nothing to press on this screen."
+        if (items.isEmpty()) return lang.pick("Nothing to press on this screen.", "이 화면에는 누를 것이 없어요.", "Bu ekranda bosiladigan narsa yo‘q.")
         val head = when {
+            lang == Lang.UZ -> "Bu ekranda ${items.size} ta element bor."
             ko -> "이 화면에는 항목이 ${items.size}개 있어요."
             items.size == 1 -> "This screen has 1 control."
             else -> "This screen has ${items.size} controls."
@@ -65,7 +72,7 @@ object ScreenGuide {
                 position(it.centerX, it.centerY, width, height, lang) + "."
         }
         val rest = items.size - MAX_ITEMS
-        val tail = if (rest > 0) listOf(if (ko) "외 ${rest}개." else "And $rest more.") else emptyList()
+        val tail = if (rest > 0) listOf(lang.pick("And $rest more.", "외 ${rest}개.", "Va yana $rest ta.")) else emptyList()
         return (listOf(head) + shown + tail).joinToString(" ")
     }
 }

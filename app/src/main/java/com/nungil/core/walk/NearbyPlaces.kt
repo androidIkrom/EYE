@@ -3,37 +3,40 @@ package com.nungil.core.walk
 import com.nungil.contract.Lang
 
 /** The kinds of place in the app's own file, with the words that ask for them (English, Uzbek, Russian; Korean). */
-enum class PlaceKind(val code: String, private val en: String, private val ko: String, asked: List<String>, val askedKo: List<String>) {
+enum class PlaceKind(val code: String, private val en: String, private val ko: String, private val uz: String, private val uzAfterName: String, asked: List<String>, val askedKo: List<String>) {
     BUS(
-        "bus", "bus stop", "버스 정류장",
+        "bus", "bus stop", "버스 정류장", "avtobus bekati", "bekati",
         listOf("bus stop", "bus stops", "bus", "avtobus bekati", "avtobus bekat", "bekat", "bekati", "остановка", "автобусная остановка"),
         listOf("버스정류장", "버스정류소", "정류장", "정류소"),
     ),
     METRO(
-        "metro", "metro station", "지하철역",
-        listOf("metro station", "metro", "metro stop", "subway station", "subway stop", "subway", "metro stansiyasi", "metro bekati", "станция метро"),
+        "metro", "metro station", "지하철역", "metro bekati", "metro bekati",
+        listOf("metro station", "metro", "metro stop", "subway station", "subway stop", "subway", "metro stansiyasi", "metro bekati", "metro bekat", "metrosi", "metro stansiya", "станция метро"),
         listOf("지하철역", "전철역", "지하철", "전철"),
     ),
     PHARMACY(
-        "pharmacy", "pharmacy", "약국",
-        listOf("pharmacy", "pharmacies", "drugstore", "drug store", "chemist", "dorixona", "apteka"),
+        "pharmacy", "pharmacy", "약국", "dorixona", "dorixonasi",
+        listOf("pharmacy", "pharmacies", "drugstore", "drug store", "chemist", "dorixona", "dorixonasi", "apteka"),
         listOf("약국"),
     ),
     CLINIC(
-        "clinic", "clinic", "의원",
-        listOf("clinic", "clinics", "polyclinic", "klinika", "poliklinika"),
+        "clinic", "clinic", "의원", "klinika", "klinikasi",
+        listOf("clinic", "clinics", "polyclinic", "klinika", "klinikasi", "poliklinika", "poliklinikasi"),
         listOf("의원", "클리닉"),
     ),
     HOSPITAL(
-        "hospital", "hospital", "병원",
-        listOf("hospital", "hospitals", "shifoxona", "kasalxona", "больница"),
+        "hospital", "hospital", "병원", "shifoxona", "shifoxonasi",
+        listOf("hospital", "hospitals", "shifoxona", "shifoxonasi", "kasalxona", "kasalxonasi", "больница"),
         listOf("병원"),
     );
 
     /** The phrases as folded words, the longest first: "metro station" before "metro". */
     internal val asked: List<List<String>> = asked.map { PlaceText.words(it) }.sortedByDescending { it.size }
 
-    fun label(lang: Lang): String = if (lang == Lang.KO) ko else en
+    fun label(lang: Lang): String = lang.pick(en, ko, uz)
+
+    /** After a name: "Chorsu metro bekati", "999 dorixonasi". */
+    fun labelAfterName(lang: Lang): String = if (lang == Lang.UZ) uzAfterName else label(lang)
 }
 
 /** One spelling for the same word in Latin, Cyrillic and with any apostrophe: "Do‘stlik", "dostlik" and "Дўстлик". */
@@ -64,9 +67,11 @@ data class PlaceQuery(val kind: PlaceKind?, val nearest: Boolean, val words: Lis
 
     companion object {
         private val NEAREST = setOf("nearest", "closest", "nearby", "near", "yakin", "yakindagi")
+        private val UZBEK = setOf("yakin", "yakindagi")
         private val FILLERS = setOf(
             "the", "a", "an", "any", "find", "show", "where", "wheres", "what", "whats", "is", "me", "my", "to", "go", "get",
             "take", "guide", "walk", "bring", "navigate", "directions", "please", "i", "need", "want", "how", "do", "eng",
+            "kayerda", "kani", "top", "toping", "bormi", "bor", "kerak", "menga", "meni", "olib", "atrofda", "kaysi", "shu",
         )
         private val NEAREST_KO = listOf("가까운", "근처", "주변")
         private val FILLERS_KO = Regex("^(?:가장|제일|에있는|에|의|있는)+$")
@@ -75,13 +80,16 @@ data class PlaceQuery(val kind: PlaceKind?, val nearest: Boolean, val words: Lis
         fun of(text: String): PlaceQuery {
             if (HANGUL.containsMatchIn(text)) return ofKorean(text)
             val words = PlaceText.words(text)
-            for (kind in PlaceKind.entries) for (phrase in kind.asked) {
+            // The longest phrase first: "metro bekati" is a metro station, though "bekati" alone is a bus stop.
+            for ((kind, phrase) in PHRASES) {
                 val at = (0..words.size - phrase.size).firstOrNull { words.subList(it, it + phrase.size) == phrase } ?: continue
                 val rest = words.subList(0, at) + words.subList(at + phrase.size, words.size)
                 return PlaceQuery(kind, rest.any { it in NEAREST }, rest.filter { it !in NEAREST && it !in FILLERS })
             }
             return PlaceQuery(null, words.any { it in NEAREST }, words)
         }
+
+        private val PHRASES by lazy { PlaceKind.entries.flatMap { kind -> kind.asked.map { kind to it } }.sortedByDescending { it.second.size } }
 
         /** Without spaces: the recognizer spaces Korean its own way. */
         private fun ofKorean(text: String): PlaceQuery {
@@ -100,7 +108,11 @@ data class PlaceQuery(val kind: PlaceKind?, val nearest: Boolean, val words: Lis
         fun command(text: String): String? {
             val q = of(text).takeIf { it.isCommand } ?: return null
             val kind = q.kind ?: return null
-            return if (HANGUL.containsMatchIn(text)) "가까운 ${kind.label(Lang.KO)}" else "nearest ${kind.label(Lang.EN)}"
+            return when {
+                HANGUL.containsMatchIn(text) -> "가까운 ${kind.label(Lang.KO)}"
+                PlaceText.words(text).any { it in UZBEK } -> "eng yaqin ${kind.label(Lang.UZ)}"
+                else -> "nearest ${kind.label(Lang.EN)}"
+            }
         }
     }
 }
@@ -120,7 +132,7 @@ class NearbyPlaces private constructor(val date: String, private val entries: Li
         fun label(lang: Lang): String = when {
             name.isEmpty() -> kind.label(lang)
             kind.asked.any { phrase -> phrase.size == 1 && names.firstOrNull().orEmpty().any { it.startsWith(phrase[0]) } } -> name
-            else -> "$name ${kind.label(lang)}"
+            else -> "$name ${kind.labelAfterName(lang)}"
         }
     }
 

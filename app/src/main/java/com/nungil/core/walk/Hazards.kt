@@ -58,6 +58,15 @@ object ObstacleName {
         "box" to ("box" to "상자"),
     )
 
+    private val UZ = mapOf(
+        "door" to "eshik", "fence" to "panjara", "wall" to "devor", "chair" to "stul", "table" to "stol", "bench" to "skameyka",
+        "window" to "deraza", "pole" to "ustun", "railing" to "tutqich", "turnstile" to "turniket", "mailbox" to "pochta qutisi",
+        "sign" to "belgi", "box" to "quti",
+    )
+
+    /** The Uzbek word for an English one of [of]; a guess outside the walking list is only "to‘siq". */
+    fun uzbek(nameEn: String): String = UZ[nameEn] ?: "to‘siq"
+
     const val OBSTACLE_EN = "obstacle"
     const val OBSTACLE_KO = "장애물"
 

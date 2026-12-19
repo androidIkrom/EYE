@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner Y. The small weather label in the app bar. -->
+<resources>
+    <string name="weather_title">Ob-havo</string>
+    <string name="weather_needs_location">Ob-havoni aytish uchun joylashuvga ruxsat bering.</string>
+    <string name="weather_not_yet">Hali ob-havo ma’lumoti yo‘q. Buning uchun bir marta internet kerak.</string>
+</resources>

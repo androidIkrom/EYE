@@ -40,6 +40,11 @@ def ends(name):
     return tuple(parts) if len(parts) == 2 and all(parts) else None
 
 
+def uzbek_name(name):
+    """Both ends with " - " between them, where the source shows where one ends: a dash or a wide gap (a third has neither)."""
+    return clean(re.sub(r"\s+-+\s*|\s*-+\s+|\s{3,}", " - ", name.strip()).strip(" -"))
+
+
 def hours(text):
     m = HOURS.fullmatch(clean(text))
     if not m:
@@ -58,7 +63,7 @@ def row(english, uzbek):
     interval = clean(english["Ortachaoraliqinterval"])
     if not (re.fullmatch(r"\d{1,3}T?", number) and both and all(times) and re.fullmatch(r"\d+(-\d+)?", interval)):
         return None
-    return "\t".join([number, *both, clean(re.sub(r"\s-+(\s|$)", " ", uzbek["Yonalishnomi"])), *times, interval])
+    return "\t".join([number, *both, uzbek_name(uzbek["Yonalishnomi"]), *times, interval])
 
 
 def render(english, uzbek, date):

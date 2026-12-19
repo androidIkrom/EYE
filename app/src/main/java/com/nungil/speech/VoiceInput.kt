@@ -64,7 +64,7 @@ class VoiceInput(
     private val policy = RecognizerPolicy()
     private val muter = EarconMuter(context)
     private val chime = MicChime()
-    private var recognizer: SpeechRecognizer? = null
+    private var recognizer: PhraseRecognizer? = null
     private var alwaysOn = false
     private var oneShot: ((String) -> Unit)? = null
     private var lastPartial = ""
@@ -215,12 +215,16 @@ class VoiceInput(
         answeredEarly = false
         listeningSince = SystemClock.elapsedRealtime()
         // Hide the recognizer's start beep. Music (the TTS stream) is muted only while the user is talking.
-        muter.mute(includeMusic = holding)
+        if (r.beeps) muter.mute(includeMusic = holding)
         r.startListening(intent())
     }
 
-    /** Some phones report no recognition service but still have Android's on-device recognizer. */
-    private fun create(): SpeechRecognizer? {
+    /**
+     * Uzbek has its own recognizer, in the app. For the others: some phones report no recognition service but still
+     * have Android's on-device recognizer.
+     */
+    private fun create(): PhraseRecognizer? {
+        if (policy.language(language()) == Lang.UZ) return UzbekRecognizer(context, this).also { recognizer = it }
         val available = SpeechRecognizer.isRecognitionAvailable(context)
         val r = when {
             available -> SpeechRecognizer.createSpeechRecognizer(context)
@@ -229,8 +233,7 @@ class VoiceInput(
             else -> null
         }
         r?.setRecognitionListener(this)
-        recognizer = r
-        return r
+        return r?.let { SystemRecognizer(it) }.also { recognizer = it }
     }
 
     /**
@@ -292,7 +295,9 @@ class VoiceInput(
      * talking: muting it whenever the app happened to be silent swallowed the live-scan announcements,
      * because the always-on recognizer ends a cycle every second or so and re-muted it each time.
      */
-    override fun onEndOfSpeech() = muter.mute(includeMusic = holding)
+    override fun onEndOfSpeech() {
+        if (recognizer?.beeps == true) muter.mute(includeMusic = holding)
+    }
 
     override fun onResults(results: Bundle?) {
         if (answeredEarly) return
@@ -344,7 +349,7 @@ class VoiceInput(
                 onProblem(Phrase.MIC_NEEDED)
                 return
             }
-            ListenAction.FALL_BACK_TO_ENGLISH -> onProblem(Phrase.KOREAN_RECOGNITION_MISSING)
+            ListenAction.FALL_BACK_TO_ENGLISH -> onProblem(Phrase.RECOGNITION_MISSING)
             ListenAction.RETRY -> if (!alwaysOn) oneShot = null // a one-shot request gives up on silence
         }
         if (decision.rebuild) {

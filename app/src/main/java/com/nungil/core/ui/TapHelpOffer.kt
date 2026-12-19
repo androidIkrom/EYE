@@ -43,9 +43,9 @@ class TapHelpOffer {
 
     companion object {
         fun question(lang: Lang): String =
-            if (lang == Lang.KO) "이 화면 사용법을 알려 드릴까요?" else "Do you want instructions for this screen?"
+            lang.pick("Do you want instructions for this screen?", "이 화면 사용법을 알려 드릴까요?", "Bu ekran bo‘yicha yo‘riqnoma kerakmi?")
 
         /** Said to a "no": without it the user could not tell the answer was heard. */
-        fun declined(lang: Lang): String = if (lang == Lang.KO) "알겠어요." else "OK."
+        fun declined(lang: Lang): String = lang.pick("OK.", "알겠어요.", "Xo‘p.")
     }
 }
