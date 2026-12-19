@@ -1,6 +1,7 @@
 package com.nungil.shell
 
 import android.os.Bundle
+import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +16,7 @@ import com.nungil.core.ui.SettingsMath
 import com.nungil.data.SettingsStore
 import com.nungil.databinding.SettingsFragmentBinding
 import com.nungil.design.setHeading
+import com.nungil.walk.NearbyStore
 
 /**
  * Owner I. Scan settings are saved through SettingsStore on every change (A reads them when a camera
@@ -68,6 +70,10 @@ class SettingsFragment : Fragment() {
             },
         )
         settingsHighContrast.isChecked = main.highContrast
+        settingsPlacesSource.text = getString(R.string.settings_places_source, NearbyStore.date(main)) + " " +
+            getString(R.string.settings_bus_date, BusStore.load(main).date)
+        // The portal asks for a link to it wherever its data is used.
+        settingsBusSource.movementMethod = LinkMovementMethod.getInstance()
         settingsVoiceGuide.isChecked = prefs.voiceGuideOn
         settingsClockDirections.isChecked = prefs.clockDirections
         settingsLearner.isChecked = main.learnerOn

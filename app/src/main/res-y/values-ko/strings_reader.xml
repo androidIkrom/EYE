@@ -9,4 +9,8 @@
     <string name="reader_read">읽기</string>
     <string name="reader_skip">건너뛰기</string>
     <string name="reader_resume">읽기 시작</string>
+    <string name="reader_bus">몇 번 버스예요?</string>
+    <string name="reader_bus_title">버스 번호</string>
+    <string name="reader_bus_subtitle">버스 앞쪽의 번호에 카메라를 비춰 주세요.</string>
+    <string name="reader_bus_off">글자 읽기로 돌아가기</string>
 </resources>

@@ -27,6 +27,9 @@
     <string name="settings_voice_guide">터치하면 읽어주기</string>
     <string name="settings_clock_directions">시계 방향으로 말하기</string>
     <string name="settings_learner">학습 모드</string>
+    <string name="settings_places_source">타슈켄트 장소: © OpenStreetMap contributors, ODbL 1.0. %1$s 기준 자료예요.</string>
+    <string name="settings_bus_source">버스 시간표: <a href="https://data.egov.uz/eng/data/610246512a2e256d868e82a6">data.egov.uz</a>, 자료 1-003-0013, 우즈베키스탄 교통부.</string>
+    <string name="settings_bus_date">버스는 %1$s 기준 자료예요.</string>
 
     <string name="history_headline">기록</string>
     <string name="history_subtitle">누르면 다시 들려드려요. 길게 누르면 지울 수 있어요.</string>

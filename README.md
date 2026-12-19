@@ -124,6 +124,24 @@ ORS_API_KEY=your-key
 
 without a key, saved-place guidance uses an offline direction beacon. online routes require connectivity and a location fix.
 
+### nearby places in Tashkent
+
+say "nearest bus stop", "nearest metro", "nearest pharmacy", "nearest clinic" or "nearest hospital", or a place name in go mode. places come from `app/src/main/assets/places.tsv` and are found offline; walking routes still need the key above and a connection. update the file with:
+
+```bash
+python tools/places/make_places.py
+```
+
+place data is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). the file is a derived database under the same license. coverage is incomplete and opening hours are not included.
+
+### official bus routes
+
+say "when does bus 12 run", "last bus 12", "how often is bus 12" or "where does bus 12 go" on any screen. on the read text screen, "which bus is this" looks for a route number with the camera. answers come from `app/src/main/assets/bus_routes.tsv`, made from dataset [1-003-0013](https://data.egov.uz/eng/data/610246512a2e256d868e82a6) of the state open data portal data.egov.uz (Ministry of Transport of Uzbekistan), and work offline. it is the planned timetable: the app cannot know where a bus is. update the file with:
+
+```bash
+python tools/places/make_bus_routes.py
+```
+
 ### app settings
 
 use the settings screen to change language, theme, detection model and scan preferences. voice controls also allow language switching and microphone control.

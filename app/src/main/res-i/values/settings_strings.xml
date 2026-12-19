@@ -27,6 +27,9 @@
     <string name="settings_voice_guide">Read what I touch</string>
     <string name="settings_clock_directions">Clock directions</string>
     <string name="settings_learner">Learner mode</string>
+    <string name="settings_places_source">Tashkent places: © OpenStreetMap contributors, ODbL 1.0. Data from %1$s.</string>
+    <string name="settings_bus_source">Bus timetable: <a href="https://data.egov.uz/eng/data/610246512a2e256d868e82a6">data.egov.uz</a>, dataset 1-003-0013, Ministry of Transport of Uzbekistan.</string>
+    <string name="settings_bus_date">Bus data from %1$s.</string>
 
     <string name="history_headline">History</string>
     <string name="history_subtitle">Tap a scan to hear it again. Touch and hold to delete it.</string>

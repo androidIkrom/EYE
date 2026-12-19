@@ -30,12 +30,12 @@ class ReaderEngine(private val timeoutS: Long = TIMEOUT_S) : Closeable {
     /**
      * Throws when ML Kit fails or takes over [timeoutS] seconds. [rotation]: the turn (0, 90, 180, 270) that sets
      * [bitmap] upright; ML Kit turns it itself, as fast as reading an upright one, where turning a 1920 x 2560 frame
-     * first took 170-210 ms on the phone (2026-10-15). Lines come in the upright frame (ML Kit's corners do not: ReaderPolicy.uprightCorners). [nowMs]: the time of the frame.
+     * first took 170-210 ms on the phone (2026-10-15). [linesOnly]: no codes and no offer (looking for a bus number). Lines come in the upright frame (ML Kit's corners do not: ReaderPolicy.uprightCorners). [nowMs]: the time of the frame.
      */
-    fun read(bitmap: Bitmap, rotation: Int, nowMs: Long, lang: Lang): Read {
+    fun read(bitmap: Bitmap, rotation: Int, nowMs: Long, lang: Lang, linesOnly: Boolean = false): Read {
         val image = InputImage.fromBitmap(bitmap, rotation)
         val started = System.nanoTime()
-        val code = Tasks.await(scanner.process(image), timeoutS, TimeUnit.SECONDS)
+        val code = if (linesOnly) null else Tasks.await(scanner.process(image), timeoutS, TimeUnit.SECONDS)
             .firstNotNullOfOrNull { it.rawValue?.takeIf { v -> v.isNotBlank() } }
         if (code != null) {
             // A code is exact: it is read at once.
@@ -59,7 +59,7 @@ class ReaderEngine(private val timeoutS: Long = TIMEOUT_S) : Closeable {
         }
         // A page held crooked is set straight, so its lines keep their order.
         val lines = ReaderPolicy.straighten(raw, w, h)
-        val offer = synchronized(policy) { policy.found(lines, nowMs) }
+        val offer = if (linesOnly) null else synchronized(policy) { policy.found(lines, nowMs) }
         return Read(null, offer, lines, null, ms)
     }
 

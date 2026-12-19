@@ -1,5 +1,6 @@
 package com.nungil.core.walk
 
+import com.nungil.contract.Lang
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -126,6 +127,20 @@ class WalkBasicsTest {
         assertEquals(WalkCommand.GoTo("home"), WalkCommands.parse("navigate to my home"))
         assertNull(WalkCommands.parse("go to settings", appScreens))
         assertNull(WalkCommands.parse("full scan"))
+    }
+
+    @Test fun theNearestPlaceOfAKind() {
+        for (p in listOf("nearest bus stop", "Go to the nearest bus stop", "Take me to the nearest bus stop.", "where is the nearest bus stop?"))
+            assertEquals(p, WalkCommand.GoTo("nearest bus stop"), WalkCommands.parse(p, appScreens))
+        assertEquals(WalkCommand.GoTo("nearest pharmacy"), WalkCommands.parse("find the nearest pharmacy", appScreens))
+        assertEquals(WalkCommand.GoTo("가까운 약국"), WalkCommands.parse("가장 가까운 약국"))
+        for (p in listOf("stop", "pharmacy", "nearest chair", "find my bag")) assertNull(p, WalkCommands.parse(p, appScreens))
+    }
+
+    @Test fun aStopMarkedOnTheRoadIsSaidSo() {
+        val at = LatLon(41.3, 69.2)
+        assertEquals("", RoutePhrases.onRoad(Place("Chorsu", at), Lang.EN))
+        assertEquals(" The map marks it on the road. Stay on the sidewalk.", RoutePhrases.onRoad(Place("Chorsu", at, onRoad = true), Lang.EN))
     }
 
     @Test fun koreanCommands() {

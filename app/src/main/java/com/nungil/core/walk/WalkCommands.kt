@@ -49,6 +49,8 @@ object WalkCommands {
         val t = text.trim().trimEnd('.', '!', '?', ',').trim()
         if (t.isEmpty()) return null
         if (t.lowercase() in GO_MODE) return WalkCommand.GoMode
+        // "Nearest bus stop", "find the nearest pharmacy": before "find" is a search for an object.
+        PlaceQuery.command(t)?.let { return WalkCommand.GoTo(it) }
         EN_SAVE.find(t)?.let { m -> name(m.groupValues[1])?.let { return WalkCommand.SavePlace(it) } }
         KO_SAVE.find(t)?.let { m -> name(m.groupValues[1])?.let { return WalkCommand.SavePlace(it) } }
         if (EN_SAVE_BARE.matches(t) || KO_SAVE_BARE.matches(t)) return WalkCommand.SavePlace(null)

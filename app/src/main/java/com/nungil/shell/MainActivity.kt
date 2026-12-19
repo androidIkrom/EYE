@@ -72,11 +72,15 @@ import com.nungil.core.voice.QuickAsk
 import com.nungil.core.weather.Clock
 import com.nungil.scan.ScanFragment
 import java.util.Calendar
+import java.util.TimeZone
 import kotlin.math.roundToInt
 import com.nungil.core.voice.VoiceCommandParser
 import com.nungil.core.voice.WakeResult
 import com.nungil.core.voice.WakeWord
 import com.nungil.core.walk.GoQuestion
+import com.nungil.core.transport.BusAsk
+import com.nungil.core.transport.BusPhrases
+import com.nungil.core.transport.BusRoutes
 import com.nungil.core.walk.WalkCommand
 import com.nungil.core.walk.WalkCommands
 import com.nungil.walk.WalkFragment
@@ -100,6 +104,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.nungil.scan.SharedModels
 import com.nungil.core.scan.DetectorPlan
+import com.nungil.reader.ReaderFragment
 
 /**
  * Owner I. The single activity: theme (light, dark or high contrast), toolbar, nav host, caption bar,
@@ -122,6 +127,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
 
     /** "take me to X" said on another screen: delivered to walk mode once it opens. */
     private var pendingWalkCommand: WalkCommand? = null
+    private var pendingBusLook = false
 
     /** Taking commands: between the wake word ("Eye" / "눈길") and "Eye stop". Starts asleep. */
     private val awakeState = MutableStateFlow(false)
@@ -478,6 +484,14 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
                 if (wake.wake) wakeUp()
                 wake.text
             }
+        }
+        // "Last bus 12" is a question on every screen too; before the clock, which takes every "몇 시". Not the app's
+        // own answer heard by the microphone.
+        if (dictation == null || dictationAccepts != null) BusAsk.of(text)?.let { ask ->
+            if (VoiceBargeIn.mostlyEcho(text, tts.recentSpeech())) return
+            Log.i(TAG, "Heard \"$text\" -> $ask")
+            answer(ask)
+            return
         }
         // The time, the date and the weather are answered on every screen (on "Where to?" they were searched
         // as places). Not while a screen waits for a name; a screen that waits for "yes" or "next" keeps waiting.
@@ -845,7 +859,43 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
 
     private fun isCommand(text: String): Boolean =
         VoiceCommandParser.parse(text) !is VoiceCommand.Unknown || walkCommand(text) != null || QuickAsk.of(text) != null ||
+            BusAsk.of(text) != null ||
             GoQuestion.of(text) != null || SpeechStop.isBare(text)
+
+    private fun answer(ask: BusAsk) {
+        when (ask) {
+            is BusAsk.Route -> {
+                val routes = BusStore.load(this)
+                val route = routes.find(ask.number)
+                // The timetable is Tashkent's, whatever the phone's own clock is set to.
+                val now = Calendar.getInstance(TimeZone.getTimeZone("Asia/Tashkent"))
+                tts.say(
+                    when {
+                        route != null -> BusPhrases.answer(
+                            // Calendar: 1 = Sunday; BusRoute: 1 = Monday .. 7 = Sunday.
+                            route, ask.about, (now.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1,
+                            now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE), lang,
+                        )
+                        routes.size == 0 -> BusPhrases.noData(lang)
+                        else -> BusPhrases.unknown(BusRoutes.key(ask.number), lang)
+                    },
+                )
+            }
+            BusAsk.Look -> {
+                silenceAll()
+                val screen = currentScreen()
+                if (screen is ReaderFragment) {
+                    screen.lookForBus()
+                } else {
+                    pendingBusLook = true
+                    open(Dest.Reader)
+                }
+            }
+        }
+    }
+
+    /** The reader was opened by "which bus is this": it looks for a route number first. */
+    fun takePendingBusLook(): Boolean = pendingBusLook.also { pendingBusLook = false }
 
     private fun answer(ask: QuickAsk) {
         val now = Calendar.getInstance()

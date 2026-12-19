@@ -9,4 +9,8 @@
     <string name="reader_resume">Start reading</string>
     <string name="reader_read">Read it</string>
     <string name="reader_skip">Skip</string>
+    <string name="reader_bus">Which bus is this?</string>
+    <string name="reader_bus_title">Which bus</string>
+    <string name="reader_bus_subtitle">Point the camera at the number on the front of the bus.</string>
+    <string name="reader_bus_off">Read text instead</string>
 </resources>

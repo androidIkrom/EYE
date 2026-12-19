@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.nungil.core.walk.LatLon
+import com.nungil.core.walk.NearbyPlaces
 import com.nungil.core.walk.OrsJson
 import com.nungil.core.walk.Place
 import com.nungil.core.walk.PlacesCodec
@@ -31,6 +32,28 @@ class PlaceStore(context: Context) {
     private companion object {
         const val KEY = "places"
     }
+}
+
+/** The app's own file of bus stops, metro, pharmacies, clinics and hospitals. Read once; without it search is online only. */
+object NearbyStore {
+    private const val FILE = "places.tsv"
+
+    /** Null until [load] has run: for the main thread, which must not wait for the file. */
+    @Volatile var loaded: NearbyPlaces? = null
+        private set
+
+    /** Blocking: off the main thread. */
+    @Synchronized fun load(context: Context): NearbyPlaces = loaded ?: runCatching {
+        context.assets.open(FILE).bufferedReader().use { NearbyPlaces.parse(it.readText()) }
+    }.getOrElse {
+        Log.w("Nungil", "No nearby places: ${it.message}")
+        NearbyPlaces.EMPTY
+    }.also { loaded = it }
+
+    /** The date of the data, from the first line only; empty when there is no file. */
+    fun date(context: Context): String = runCatching {
+        context.assets.open(FILE).bufferedReader().use { NearbyPlaces.dateOf(it.readLine().orEmpty()) }
+    }.getOrDefault("")
 }
 
 /** Go-mode settings the walker sets by voice: "quiet updates" stays off until "updates on", walk after walk. */

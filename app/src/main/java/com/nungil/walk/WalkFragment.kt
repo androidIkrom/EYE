@@ -52,6 +52,7 @@ import com.nungil.core.walk.LatLon
 import com.nungil.core.walk.Navigator
 import com.nungil.core.walk.Place
 import com.nungil.core.walk.PlaceNames
+import com.nungil.core.walk.PlaceQuery
 import com.nungil.core.walk.RerouteGate
 import com.nungil.core.walk.RoutePhrases
 import com.nungil.core.walk.StepLength
@@ -406,7 +407,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
 
     /** Arrival is always said at once, never queued behind other alerts, with the side the place is on. */
     private fun arrived(place: Place) {
-        val text = RoutePhrases.arrived(place.name, services.lang, navigator?.side)
+        val text = RoutePhrases.arrived(place.name, services.lang, navigator?.side) + RoutePhrases.onRoad(place, services.lang)
         navigator = null
         target = null
         pendingNav = null
@@ -525,7 +526,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             is WalkCommand.GoTo -> {
                 enterGo(command.place)
                 val heard = heard(command.place)
-                withLocation { here -> startNavigation(command.place, here, heard) }
+                withLocationFor(command.place) { here -> startNavigation(command.place, here, heard) }
             }
         }
     }
@@ -545,6 +546,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             goMode = true
             main.removeCallbacks(goTicker)
             main.post(goTicker)
+            val context = requireContext().applicationContext
+            network.execute { NearbyStore.load(context) }
         }
         if (!navigating()) showGoSearch(query.orEmpty())
         if (query == null) {
@@ -556,16 +559,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     /** Typed or spoken search: saved places first, then nearby results, all with their distance. */
     private fun searchPlaces(query: String, heard: List<String> = listOf(query)) {
         goPanel.showSearching()
-        withLocation { here ->
-            val lang = services.lang
-            val src = source
-            if (src == null) {
-                val saved = savedLike(heard)
-                goPanel.showResults(saved.map { it to Beacon.distanceMetres(here, it.point) }, lang)
-                if (saved.isEmpty()) say(RoutePhrases.notSetUp(lang))
-                return@withLocation
-            }
-            findPlaces(src, heard, here)
+        withLocationFor(query) { here ->
+            findPlaces(source, heard, here)
         }
     }
 
@@ -578,11 +573,12 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     /**
      * Finds what was heard and reads it out ([confirm]). Place names come out of the recognizer wrong
      * ("Go sale" for Seoul, "Turn on" for Cheonan in the logs) and the geocoder answers those words with
-     * whatever is near ("Military Auto Sales", "Onyang-dong"). So in turn: the saved places, the known names
-     * with the same sounds, the recognizer's guesses as they are (only results that have to do with the
-     * words), then a known name one sound off. "home" without a saved home explains how to save one.
+     * whatever is near ("Military Auto Sales", "Onyang-dong"). So in turn: the saved places and the app's own
+     * file of nearby places (offline), the known names with the same sounds, the recognizer's guesses as they
+     * are (only results that have to do with the words), a nearby place with the same sounds, then a known name
+     * one sound off. "home" without a saved home explains how to save one. [src] null: no online search.
      */
-    private fun findPlaces(src: RouteSource, heard: List<String>, here: LatLon) {
+    private fun findPlaces(src: RouteSource?, heard: List<String>, here: LatLon) {
         val lang = services.lang
         val all = places.all()
         val saved = savedLike(heard)
@@ -594,7 +590,21 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         }
         // A newer search replaces this one: its answer must not be read out after the newer one's.
         val search = ++searches
+        val context = requireContext().applicationContext
         network.execute {
+            val nearby = NearbyStore.load(context)
+            val asked = nearby.find(heard, here, lang)
+            // "Nearest pharmacy" is not a saved place that happens to be called Pharmacy.
+            val own = if (heard.any { PlaceQuery.of(it).isCommand }) asked else (saved + asked).take(MAX_OFFERS)
+            if (asked.isNotEmpty() || src == null) {
+                val offers = own.ifEmpty { nearby.soundsLike(heard, here, lang) }
+                main.post {
+                    if (_binding == null || search != searches) return@post
+                    Log.i(TAG, "Go search $heard -> offline ${offers.map { it.name }}")
+                    confirm(offers, 0, here)
+                }
+                return@execute
+            }
             fun metres(p: Place) = Beacon.distanceMetres(here, p.point)
             // A name that is known: the saved place, else the nearest one the geocoder has (its first answer
             // for "Asan" was on Guam). Far places are offered with their distance. One request per name: the
@@ -609,6 +619,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                 if (literal.isNotEmpty() || src.searchDown) break
             }
             var found = (saved + same + literal).distinctBy { it.name.lowercase() }.take(MAX_OFFERS)
+            if (found.isEmpty()) found = nearby.soundsLike(heard, here, lang)
             // A name one sound off is a weak guess: taken only when it is within walking reach ("Taskin" for
             // Tashkent matched Changwon, 250 km away).
             if (found.isEmpty() && !src.searchDown) {
@@ -671,7 +682,9 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         if (!onGoSearch()) return false
         // "Go save" and "Save" were Seoul (the logs) and opened the Saved screen in the middle of Go.
         val place = t.replace(Regex("^(?:go|goto)\\s+(?:to\\s+)?", RegexOption.IGNORE_CASE), "")
-        val taken = PlaceNames.isHome(t) || places.all().any { it.name.equals(t, ignoreCase = true) } || PlaceNames.alias(place) != null
+        val taken = PlaceNames.isHome(t) || places.all().any { it.name.equals(t, ignoreCase = true) } || PlaceNames.alias(place) != null ||
+            // "Bus stop" has "stop" in it and "clinic" is no command: both are places here.
+            PlaceQuery.of(place).kind != null && !place.startsWith("stop", ignoreCase = true)
         if (!taken) return false
         binding.walkingGoQuery.setText(PlaceNames.alias(place) ?: t)
         searchPlaces(place, heard(place))
@@ -682,8 +695,11 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     fun expectsPlace(): Boolean = onGoSearch() && offer == null
 
     /** While a place is expected: the names the recognizer should lean towards. */
-    fun placeWords(): List<String> =
-        if (expectsPlace()) (places.all().map { it.name } + PlaceNames.KNOWN).distinct() else emptyList()
+    fun placeWords(): List<String> {
+        if (!expectsPlace()) return emptyList()
+        val nearby = location.last?.let { NearbyStore.loaded?.names(it, MAX_NEARBY_WORDS) }.orEmpty()
+        return (places.all().map { it.name } + nearby.ifEmpty { PlaceNames.KNOWN }).distinct()
+    }
 
     /** Step 1: a "Where to?" screen. Camera hidden, warnings quiet, a big Go button at the bottom. */
     private fun showGoSearch(query: String = "") {
@@ -792,7 +808,9 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         val metres = Beacon.distanceMetres(p, place.point).toFloat()
         val start = beaconStartM ?: metres.also { beaconStartM = it }
         pace.add(now, start - metres, location.accuracyM)
-        if (beaconApproach.next(metres) != null) queueNavigation(RoutePhrases.approach(place.name, metres, null, services.lang))
+        if (beaconApproach.next(metres) != null) {
+            queueNavigation(RoutePhrases.approach(place.name, metres, null, services.lang) + RoutePhrases.onRoad(place, services.lang))
+        }
     }
 
     /** The minute update: distance and time left, when GoProgress says it is time (spec §1). */
@@ -913,6 +931,13 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         }
     }
 
+    /**
+     * "Nearest bus stop" needs to know where the walker is now: from the last known place, hours old, it named a stop
+     * 8 km away (the emulator, 2026-12-19). A place by name starts from what is known, as before.
+     */
+    private fun withLocationFor(query: String, block: (LatLon) -> Unit) =
+        if (PlaceQuery.of(query).kind != null) withFreshLocation(block) else withLocation(block)
+
     /** [withLocation], but a last known place from before the updates started waits for the next fix (FixAge.usable). */
     private fun withFreshLocation(block: (LatLon) -> Unit) {
         withLocation { here ->
@@ -946,22 +971,12 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
 
     private fun startNavigation(name: String, here: LatLon, heard: List<String> = listOf(name)) {
         val lang = services.lang
-        val saved = places.find(name)
+        val saved = if (PlaceQuery.of(name).isCommand) null else places.find(name)
         if (saved != null && Beacon.distanceMetres(here, saved.point) <= arrivalRadius()) {
             say(WalkPhrases.alreadyAt(saved.name, lang))
             return
         }
-        val src = source
-        if (src == null) {
-            say(RoutePhrases.notSetUp(lang))
-            if (saved != null) beaconTo(saved) else say(WalkPhrases.unknownPlace(lang))
-            return
-        }
-        if (saved != null) {
-            requestRoute(here, saved, reroute = false)
-            return
-        }
-        findPlaces(src, heard, here)
+        if (saved != null) requestRoute(here, saved, reroute = false) else findPlaces(source, heard, here)
     }
 
     /**
@@ -1024,7 +1039,12 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     }
 
     private fun requestRoute(from: LatLon, place: Place, reroute: Boolean) {
-        val src = source ?: return
+        val src = source
+        if (src == null) {
+            say(RoutePhrases.notSetUp(services.lang))
+            beaconTo(place)
+            return
+        }
         target = place
         if (reroute) rerouting = true
         network.execute {
@@ -1126,6 +1146,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         const val MIN_PLACE_CHARS = 3
         const val MAX_QUERIES = 2
         const val MAX_OFFERS = 4
+        const val MAX_NEARBY_WORDS = 40
 
         /** A known name farther than walking reach is still offered, with its distance, up to this. */
         const val FAR_KM = 300

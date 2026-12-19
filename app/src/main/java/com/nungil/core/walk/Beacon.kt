@@ -9,7 +9,8 @@ import kotlin.math.sqrt
 
 data class LatLon(val lat: Double, val lon: Double)
 
-data class Place(val name: String, val point: LatLon)
+/** [onRoad]: the map has the place on the road itself (where a bus halts), so the walker is told to stay off it. */
+data class Place(val name: String, val point: LatLon, val onRoad: Boolean = false)
 
 /** Straight-line guidance to a place: distance, compass bearing and a clock direction. */
 object Beacon {

@@ -290,5 +290,20 @@
                     android:text="@string/settings_learner" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/settings_places_source"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:textAppearance="@style/TextAppearance.Nungil.Body" />
+
+        <TextView
+            android:id="@+id/settings_bus_source"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/settings_bus_source"
+            android:textAppearance="@style/TextAppearance.Nungil.Body" />
     </LinearLayout>
 </ScrollView>

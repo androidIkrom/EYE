@@ -167,7 +167,7 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         if (finished) return null
         if (Beacon.distanceMetres(at, route.destination.point) <= ARRIVED_M) {
             finished = true
-            return Announcement.Arrived(RoutePhrases.arrived(route.destination.name, lang, side))
+            return Announcement.Arrived(RoutePhrases.arrived(route.destination.name, lang, side) + RoutePhrases.onRoad(route.destination, lang))
         }
         val p = project(at)
         val (offLine, myAlong) = nearest(p)
@@ -188,7 +188,7 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         // After the last turn too: the destination on the way in.
         val remaining = max(0f, along.last() - myAlong) + endGap
         if (approach.next(remaining) != null) {
-            return Announcement.Approach(RoutePhrases.approach(route.destination.name, remaining, side, lang))
+            return Announcement.Approach(RoutePhrases.approach(route.destination.name, remaining, side, lang) + RoutePhrases.onRoad(route.destination, lang))
         }
         return null
     }
@@ -443,6 +443,13 @@ object RoutePhrases {
         lang == Lang.KO -> "${name}에 도착했어요."
         side != null -> "You have arrived at $name, on your ${sideEn(side)}."
         else -> "You have arrived at $name."
+    }
+
+    /** Added on the way in and on arrival; empty for a place that is not on the road. */
+    fun onRoad(place: Place, lang: Lang): String = when {
+        !place.onRoad -> ""
+        lang == Lang.KO -> " 지도에는 차도 위로 표시돼 있어요. 인도에 계세요."
+        else -> " The map marks it on the road. Stay on the sidewalk."
     }
 
     /** "Seoul Station in 50 metres, on your right." (spec §5) */

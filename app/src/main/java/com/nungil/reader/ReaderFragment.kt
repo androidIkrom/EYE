@@ -19,9 +19,11 @@ import com.nungil.contract.Lang
 import com.nungil.contract.app.AppServices
 import com.nungil.contract.app.VisionFrame
 import com.nungil.core.scan.ScanPhrases
+import com.nungil.core.transport.BusPhrases
 import com.nungil.contract.app.CameraScreen
 import com.nungil.contract.app.SwitchableCamera
 import com.nungil.contract.app.services
+import com.nungil.shell.BusStore
 import com.nungil.shell.MainActivity
 import com.nungil.speech.TtsSpeaker
 import com.nungil.contract.app.VoiceHandler
@@ -62,6 +64,10 @@ class ReaderFragment : Fragment(), CameraScreen, VoiceHandler {
     @Volatile
     private var leaving = false
 
+    /** "Which bus is this": only route numbers are looked for and said. Null: the reader reads text and codes. */
+    @Volatile
+    private var buses: BusSpotter? = null
+
     @Volatile
     private var lastRunMs = 0L
 
@@ -83,6 +89,9 @@ class ReaderFragment : Fragment(), CameraScreen, VoiceHandler {
         binding.readerRead.setOnClickListener { answered(true) }
         binding.readerSkip.setOnClickListener { answered(false) }
         binding.readerText.setOnClickListener { if (binding.readerAnswer.isVisible) answered(true) }
+        binding.readerBus.setOnClickListener { if (buses == null) lookForBus() else readAgain() }
+        showMode()
+        if ((activity as? MainActivity)?.takePendingBusLook() == true) lookForBus()
         gate.attach(binding.readerPermission)
         extras = Executors.newSingleThreadExecutor()
     }
@@ -150,6 +159,42 @@ class ReaderFragment : Fragment(), CameraScreen, VoiceHandler {
         camera = CameraSession(this, binding.readerPreview, options, ::onFrame, ::onCameraError).also { it.start() }
     }
 
+    /** "Which bus is this", or the button: the route number in view is said, with both ends of the route. */
+    fun lookForBus() {
+        val b = _binding ?: return
+        if (b.readerAnswer.isVisible) {
+            main.removeCallbacks(giveUp)
+            (activity as? MainActivity)?.dropWords()
+            b.readerAnswer.isVisible = false
+            engine.decline()
+        }
+        val routes = BusStore.load(requireContext())
+        if (routes.size == 0) {
+            services.speaker.say(BusPhrases.noData(lang))
+            return
+        }
+        buses = BusSpotter(routes)
+        showMode()
+        startReading()
+        services.speaker.say(BusPhrases.looking(lang))
+    }
+
+    /** Back from bus numbers to text and codes. */
+    private fun readAgain() {
+        buses = null
+        showMode()
+        startReading()
+        services.speaker.say(getString(R.string.reader_subtitle))
+    }
+
+    private fun showMode() {
+        val b = _binding ?: return
+        val bus = buses != null
+        b.readerTitle.setText(if (bus) R.string.reader_bus_title else R.string.reader_title)
+        b.readerSubtitle.setText(if (bus) R.string.reader_bus_subtitle else R.string.reader_subtitle)
+        b.readerBus.setText(if (bus) R.string.reader_bus_off else R.string.reader_bus)
+    }
+
     private fun stopReading() {
         running = false
         binding.readerButton.setText(R.string.reader_resume)
@@ -188,13 +233,27 @@ class ReaderFragment : Fragment(), CameraScreen, VoiceHandler {
 
     /** Extras thread: a code wins over text in the same frame; text is read top to bottom (ReaderEngine). */
     private fun read(bitmap: Bitmap, rotation: Int) {
+        val spotter = buses
         val read = try {
-            engine.read(bitmap, rotation, SystemClock.elapsedRealtime(), lang)
+            engine.read(bitmap, rotation, SystemClock.elapsedRealtime(), lang, linesOnly = spotter != null)
         } catch (e: Exception) {
             Log.i("Nungil", "Reader failed: ${e.message}")
             return
         }
         if (leaving) return
+        if (spotter != null) {
+            // "Stop" or "read text" said during the read: the bus is not wanted any more.
+            if (buses !== spotter || !running) return
+            spotter.see(read.lines, SystemClock.elapsedRealtime())?.let { route ->
+                val text = BusPhrases.name(route, lang)
+                Log.i("Nungil", "Reader sees bus ${route.number}")
+                services.speaker.say(text)
+                main.post { _binding?.readerText?.text = text }
+            }
+            return
+        }
+        // An offer read before "which bus is this" was said is not made any more.
+        if (buses != null) return
         // Each read, so a slow offer can be told apart: no text, no readable text, or a slow read (an offer came
         // 7 s after the screen opened, the phone, 2026-10-15).
         if (read.code == null) Log.i("Nungil", "Reader read ${read.lines.size} lines, ${ReaderPolicy.inOrder(read.lines).size} readable, in ${read.ocrMs} ms")
@@ -293,6 +352,11 @@ class ReaderFragment : Fragment(), CameraScreen, VoiceHandler {
      * heard as no command (no longer waited for) answer the offer too.
      */
     override fun onVoiceCommand(command: VoiceCommand): Boolean {
+        if (buses != null) {
+            if (command != VoiceCommand.ReadText) return false
+            readAgain()
+            return true
+        }
         val yes = when (command) {
             VoiceCommand.ReadText -> true
             // "Again": the last text read, in full (elsewhere it says the last sentence again).

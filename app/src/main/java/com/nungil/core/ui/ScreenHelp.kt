@@ -78,8 +78,8 @@ object ScreenHelp {
             "물건 등록 화면이에요. 물건을 카메라 앞에 두고 가만히 있다가 왼쪽과 오른쪽으로 움직여 주세요.",
         ),
         "reader" to Text(
-            "Read text. Point the camera at printed text or a QR code and I will read it.",
-            "글자 읽기 화면이에요. 카메라를 글자나 QR 코드에 맞추면 읽어 드려요.",
+            "Read text. Point the camera at printed text or a QR code and I will read it. Say which bus is this to hear a bus number.",
+            "글자 읽기 화면이에요. 카메라를 글자나 QR 코드에 맞추면 읽어 드려요. 버스 번호는 몇 번 버스야 라고 물어보세요.",
         ),
     )
 
@@ -108,6 +108,10 @@ object ScreenHelp {
             "The ring shows how much of the room you have turned through. The scan ends when it is full.",
             "원은 방을 얼마나 돌았는지 보여 줘요. 원이 다 차면 둘러보기가 끝나요.",
         ),
+        "bus" to Text(
+            "Say last bus 12, or how often is bus 12, for the Tashkent timetable. At a stop say which bus is this, and say nearest bus stop to walk to one.",
+            "12번 버스 막차, 12번 버스 얼마나 자주 와 라고 물어보세요. 정류장에서는 몇 번 버스야, 정류장을 찾을 때는 가까운 버스 정류장이라고 말해 주세요.",
+        ),
         "live" to Text(
             "Live scan tells you about things as soon as the camera finds them.",
             "실시간 안내는 카메라가 찾는 즉시 알려드려요.",
@@ -116,6 +120,7 @@ object ScreenHelp {
 
     /** Spoken words to topic keys; longer phrases are checked first. Keys may also be screen names. */
     private val words: List<Pair<String, String>> = listOf(
+        "bus" to "bus", "버스" to "bus",
         "live scan" to "live", "live" to "live", "실시간" to "live",
         "walk mode" to "walk", "walk" to "walk", "걷기" to "walk", "보행" to "walk",
         "full scan" to "scan", "look around" to "scan", "scan" to "scan", "둘러보기" to "scan", "스캔" to "scan",
