@@ -17,6 +17,8 @@ import com.nungil.core.scan.DetectionFilter
 import com.nungil.people.FaceEmbedder
 import com.nungil.people.FaceFinder
 import com.nungil.scan.DetectorFactory
+import com.nungil.scan.DetectorPlanFiles
+import com.nungil.scan.YoloDetector
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -64,6 +66,10 @@ class DeviceBench {
         for ((modelFile, compute) in CONFIGS) {
             val done = File(out, "det-${modelFile.substringBeforeLast('.')}-$compute.jsonl")
             if (done.exists()) continue
+            if (DetectorPlanFiles.isYolo(modelFile)) {
+                yoloDetection(modelFile, compute, images, done)
+                continue
+            }
             val built = DetectorFactory(context).create(modelFile, compute)
             val partial = File(out, done.name + ".part")
             partial.bufferedWriter().use { writer ->
@@ -96,6 +102,44 @@ class DeviceBench {
             built.detector.close()
             partial.renameTo(done)
         }
+    }
+
+    /**
+     * YOLO26 as the app runs it (YoloDetector on the LiteRT interpreter, not MediaPipe), written in the same form as
+     * the MediaPipe detectors: boxes in pixels of the picture, left, top, width, height. The detector's whole call is
+     * timed, the picture fitted into its input included, as MediaPipe's is.
+     */
+    private fun yoloDetection(modelFile: String, compute: Compute, images: List<File>, done: File) {
+        val yolo = YoloDetector(context, modelFile, compute == Compute.GPU)
+        val ran = if (yolo.onGpu) Compute.GPU else Compute.CPU
+        val partial = File(out, done.name + ".part")
+        partial.bufferedWriter().use { writer ->
+            writer.appendLine(header().put("model", modelFile).put("asked", compute.name).put("ran", ran.name).toString())
+            for ((index, file) in images.withIndex()) {
+                if (index % PROGRESS_EVERY == 0) Log.i(TAG, "Bench $modelFile on $ran: $index of ${images.size}")
+                val bitmap = BitmapFactory.decodeFile(file.path) ?: continue
+                val started = SystemClock.elapsedRealtimeNanos()
+                val found = yolo.detect(bitmap)
+                val ms = (SystemClock.elapsedRealtimeNanos() - started) / 1e6
+                val detections = JSONArray()
+                for (d in found) {
+                    val w = bitmap.width.toFloat()
+                    val h = bitmap.height.toFloat()
+                    detections.put(
+                        JSONObject()
+                            .put("label", d.label)
+                            .put("score", d.score.toDouble())
+                            .put("kept", d.score >= DetectionFilter.minScoreFor(d.label, ScanSettings.DEFAULT_MIN_SCORE))
+                            .put("box", JSONArray(listOf(d.box.left * w, d.box.top * h, (d.box.right - d.box.left) * w, (d.box.bottom - d.box.top) * h))),
+                    )
+                }
+                writer.appendLine(JSONObject().put("image", file.nameWithoutExtension).put("ms", ms).put("dets", detections).toString())
+                writer.flush()
+                bitmap.recycle()
+            }
+        }
+        yolo.close()
+        partial.renameTo(done)
     }
 
     /**
@@ -167,6 +211,8 @@ class DeviceBench {
             "ssd-mobilenet-v2.tflite" to Compute.GPU,
             "ssd-mobilenet-v2.tflite" to Compute.CPU,
             "efficientdet-lite0-int8.tflite" to Compute.CPU,
+            "yolo26n.tflite" to Compute.GPU,
+            "yolo26n.tflite" to Compute.CPU,
         )
     }
 }

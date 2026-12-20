@@ -385,6 +385,9 @@ class ScanFragment : Fragment(), CameraScreen {
         } + found.map { "[${it.name}] by look" + if (it.outline != null) ", outlined" else "" }
         val cut = frame.detections.size - usable.size
         Log.i(TAG, "Live sees: " + seen.joinToString(", ").ifEmpty { "nothing" } + if (cut > 0) " ($cut at the edge)" else "")
+        // TEMP (Task 5): what Live calls a bed.
+        val app = context?.applicationContext
+        if (app != null) frame.bitmap?.let { BedDiagnostics.save(app, it, usable) }
     }
 
     /** Analysis thread: hand the frame to the name taggers, and [check] to the classifier, when the extras thread is free. */

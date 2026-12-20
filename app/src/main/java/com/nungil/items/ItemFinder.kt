@@ -65,9 +65,16 @@ class ItemFinder(private val context: Context, reach: Reach) : SavedFinder {
     /** The thing in the middle of [square], cut out, or null without a segmenter or when it is the table, the wall or a speck. */
     private fun cut(bitmap: Bitmap, square: Box): CutThing? {
         val answer = segmenter()?.at(bitmap, square.centerX, square.centerY) ?: return null
-        val mask = ItemMask.of(answer.values, answer.width, answer.height, square.centerX, square.centerY) ?: return null
+        val mask = ItemMask.of(answer.values, answer.width, answer.height, square.centerX, square.centerY)
+        if (mask == null) {
+            CutDiagnostics.save(context, bitmap, square, null, null, null)
+            return null
+        }
         val own = ItemWindows.square(mask.box, bitmap.width, bitmap.height)
-        return CutThing(mask.box, own, embedder.embedAlone(bitmap, own, mask)?.let { recognizer.identify(it, 0f) })
+        val alone = embedder.aloneImage(bitmap, own, mask)
+        val match = alone?.let { embedder.embed(it) }?.let { recognizer.identify(it, 0f) }
+        CutDiagnostics.save(context, bitmap, square, mask.box, alone, match?.let { "${recognizer.nameOf(it.id)} %.2f".format(it.score) })
+        return CutThing(mask.box, own, match)
     }
 
     private inline fun <T> timed(add: (Long) -> Unit, work: () -> T): T {
