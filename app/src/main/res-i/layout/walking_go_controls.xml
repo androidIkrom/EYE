@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. The walker's questions as buttons, while a route runs. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/walking_go_controls"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_ask_far"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/ng_touch"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_ask_far" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_ask_way"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/ng_touch"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_ask_way" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_ask_repeat"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/ng_touch"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_ask_repeat" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_ask_route"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/ng_touch"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_ask_route" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_ask_where"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/ng_touch"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_where_am_i" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_ask_updates"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/ng_touch"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_updates_on" />
+    </LinearLayout>
+</LinearLayout>

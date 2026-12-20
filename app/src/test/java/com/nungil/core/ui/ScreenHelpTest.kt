@@ -37,6 +37,8 @@ class ScreenHelpTest {
         assertEquals("walk", ScreenHelp.topicOf("걷기 모드"))
         assertEquals("search", ScreenHelp.topicOf("검색"))
         assertEquals("voice", ScreenHelp.topicOf("음성 명령"))
+        assertEquals("go", ScreenHelp.topicOf("navigatsiya"))
+        assertEquals("go", ScreenHelp.topicOf("navigation"))
         assertNull(ScreenHelp.topicOf("banana"))
     }
 
@@ -47,7 +49,7 @@ class ScreenHelpTest {
     }
 
     @Test fun introductionNamesTheApp() {
-        assertTrue(OnboardingText.intro(Lang.EN).startsWith("Hello, I am Nungil."))
+        assertTrue(OnboardingText.intro(Lang.EN).startsWith("Hello, I am Eye."))
         assertTrue(OnboardingText.intro(Lang.KO).startsWith("안녕하세요, 눈길이에요."))
     }
 }

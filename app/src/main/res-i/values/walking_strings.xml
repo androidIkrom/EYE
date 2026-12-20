@@ -6,7 +6,7 @@
     <string name="walking_status_depth">Measuring distance with the camera.</string>
     <string name="walking_status_no_depth">This phone cannot measure distance: people, vehicles and things I recognise only.</string>
     <string name="walking_status_paused">Paused. Press Start or say “start”.</string>
-    <string name="walking_status_navigating">Guiding you to %1$s. Routing by openrouteservice, map data from OpenStreetMap contributors.</string>
+    <string name="walking_status_navigating">%1$s. © openrouteservice, © OpenStreetMap contributors.</string>
     <string name="walking_status_beacon">Guiding you by direction to %1$s.</string>
     <string name="walking_camera_description">Camera view for walk mode</string>
     <string name="walking_stop">Stop</string>
@@ -19,4 +19,24 @@
     <string name="walking_go_start">Go</string>
     <string name="walking_go_where">Where to?</string>
     <string name="walking_go_to">To %1$s</string>
+    <string name="walking_go_home">Home</string>
+    <string name="walking_go_bus">Bus stop</string>
+    <string name="walking_go_metro">Metro</string>
+    <string name="walking_go_pharmacy">Pharmacy</string>
+    <string name="walking_go_clinic">Clinic</string>
+    <string name="walking_go_hospital">Hospital</string>
+    <string name="walking_go_where_am_i">Where am I</string>
+    <string name="walking_go_save">Save this place</string>
+    <string name="walking_go_saved">Saved places</string>
+    <string name="walking_go_recent">Recent</string>
+    <string name="walking_go_save_home">Save this spot as home</string>
+    <string name="walking_go_delete">Delete</string>
+    <string name="walking_go_cancel">Cancel</string>
+    <string name="walking_go_delete_ask">Delete %1$s?</string>
+    <string name="walking_ask_far">How far</string>
+    <string name="walking_ask_way">Which way</string>
+    <string name="walking_ask_repeat">Repeat</string>
+    <string name="walking_ask_route">Whole route</string>
+    <string name="walking_updates_on">Minute updates: on</string>
+    <string name="walking_updates_off">Minute updates: off</string>
 </resources>

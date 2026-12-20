@@ -77,6 +77,10 @@ class RecognizerPolicyTest {
         assertEquals(300L, RecognizerPolicy.MUTE_TAIL_MS)
         assertEquals(2_000L, RecognizerPolicy.MUTE_MAX_MS)
         assertEquals(10_000L, RecognizerPolicy.NOT_UNDERSTOOD_GAP_MS)
+        assertTrue(RecognizerPolicy.saysNotUnderstood(10_000, inARow = 1))
+        assertFalse(RecognizerPolicy.saysNotUnderstood(9_000, inARow = 0))
+        assertFalse("a talk in the room", RecognizerPolicy.saysNotUnderstood(30_000, inARow = 2))
+        assertTrue(RecognizerPolicy.saysNotUnderstood(60_000, inARow = 5))
         assertEquals(6_000L, RecognizerPolicy.TALK_WINDOW_MS)
         assertTrue(RecognizerPolicy.TALK_WINDOW_MS < RecognizerPolicy.HOLD_SAFETY_MS)
     }

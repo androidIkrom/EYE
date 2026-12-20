@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.location.LocationManagerCompat
 import com.nungil.core.walk.LatLon
 import com.nungil.core.walk.NearbyPlaces
 import com.nungil.core.walk.OrsJson
@@ -29,8 +30,18 @@ class PlaceStore(context: Context) {
 
     fun find(name: String): Place? = PlacesCodec.find(all(), name)
 
+    fun delete(place: Place) = prefs.edit().putString(KEY, PlacesCodec.encode(PlacesCodec.remove(all(), place.name))).apply()
+
+    /** The last destinations, the newest first. */
+    fun recent(): List<Place> = PlacesCodec.decode(prefs.getString(KEY_RECENT, null))
+
+    fun went(place: Place) = prefs.edit().putString(KEY_RECENT, PlacesCodec.encode(PlacesCodec.recent(recent(), place))).apply()
+
+    fun forget(place: Place) = prefs.edit().putString(KEY_RECENT, PlacesCodec.encode(recent() - place)).apply()
+
     private companion object {
         const val KEY = "places"
+        const val KEY_RECENT = "recent"
     }
 }
 
@@ -64,8 +75,14 @@ class GoSettings(context: Context) {
         get() = prefs.getBoolean(KEY_QUIET, false)
         set(value) = prefs.edit().putBoolean(KEY_QUIET, value).apply()
 
+    /** The map and route credit was spoken once; it is always on the screen. */
+    var creditSaid: Boolean
+        get() = prefs.getBoolean(KEY_CREDIT, false)
+        set(value) = prefs.edit().putBoolean(KEY_CREDIT, value).apply()
+
     private companion object {
         const val KEY_QUIET = "quiet_updates"
+        const val KEY_CREDIT = "credit_said"
     }
 }
 
@@ -91,6 +108,9 @@ class LocationTracker(context: Context, private val onFix: (LatLon) -> Unit) : L
     @Volatile
     var liveSinceMs: Long? = null
         private set
+
+    /** Location is on in the phone's own settings. */
+    val enabled: Boolean get() = LocationManagerCompat.isLocationEnabled(manager)
 
     @SuppressLint("MissingPermission")
     fun start() {

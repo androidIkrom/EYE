@@ -1,4 +1,4 @@
-# nungil (눈길)
+# eye (눈길)
 
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green.svg)](LICENSE)
 [![android](https://img.shields.io/badge/android-7.0%2B-3DDC84.svg)](app/build.gradle)
@@ -7,7 +7,7 @@
 
 **an android scene assistant for blind and low-vision users, with vision processing on the device.**
 
-nungil describes nearby objects, helps find people and belongings, reads printed text and codes, and provides walking alerts. camera, compass and depth information become spoken guidance, captions, beeps and vibration. the interface supports english, korean and uzbek, voice commands and TalkBack.
+eye describes nearby objects, helps find people and belongings, reads printed text and codes, and provides walking alerts. camera, compass and depth information become spoken guidance, captions, beeps and vibration. the interface supports english, korean and uzbek, voice commands and TalkBack.
 
 > “around you: three blue chairs in front; a black laptop on your right.”
 
@@ -22,7 +22,7 @@ nungil describes nearby objects, helps find people and belongings, reads printed
 - **reader:** read printed latin text, QR codes and barcodes aloud.
 - **walk mode:** receive obstacle, wall, step and stair alerts, with ARCore depth where supported.
 - **saved places:** remember locations and use route guidance or a direction beacon.
-- **voice control:** use english, korean or uzbek commands with the wake word “Eye”, “눈길아” or “Nigoh”.
+- **voice control:** use english, korean or uzbek commands with the wake word “Eye” (“눈길아” in korean).
 - **accessible interface:** 64 dp touch targets, captions, spoken labels, and light, dark and high-contrast themes.
 - **weather and clock:** view or hear the time, date and local weather from the home screen.
 
@@ -78,7 +78,7 @@ Gradle downloads the configured models into `app/src/main/assets/` on the first 
 ### phone setup
 
 1. grant camera and microphone permissions; allow location for weather and saved places.
-2. install english and korean text-to-speech voices as needed. for uzbek, install [RHVoice](https://f-droid.org/packages/com.github.olga_yakovleva.rhvoice.android/) and download an uzbek voice in it once (settings has a button for it while the voice is missing).
+2. install english and korean text-to-speech voices as needed. for uzbek, install [RHVoice](https://f-droid.org/packages/com.github.olga_yakovleva.rhvoice.android/) and download an uzbek voice in it once; the app prefers Dilnavoz and uses any other when she is missing (settings has a button for it while the voice is missing).
 3. install offline speech recognition language packs if supported by the phone's recognition service. uzbek needs none.
 4. hold the phone upright when scanning so camera directions match the heading calculations.
 
@@ -125,6 +125,12 @@ ORS_API_KEY=your-key
 
 without a key, saved-place guidance uses an offline direction beacon. online routes require connectivity and a location fix.
 
+### going somewhere
+
+open it with the "go somewhere" card on the home screen, or say "navigation" or "go to" and a place. the page has the search, buttons for home, the nearest bus stop, metro, pharmacy, clinic and hospital, the saved places and the last five destinations (touch and hold one to delete it).
+
+on the way the app says every turn, the direction each ten seconds and the distance and time left each minute, beside the obstacle warnings. the buttons ask how far, which way, repeat, the whole route and where am i; the same questions work by voice. one long vibration is a left turn, two are a right turn, and a short pulse means the phone points along the way. when the route is left a new one is fetched; without a network the direction beacon guides and the route is asked for again each minute. the screen has to stay on and the app open: the camera watches for obstacles.
+
 ### nearby places in Tashkent
 
 say "nearest bus stop", "nearest metro", "nearest pharmacy", "nearest clinic" or "nearest hospital", or a place name in go mode. places come from `app/src/main/assets/places.tsv` and are found offline; walking routes still need the key above and a connection. update the file with:
@@ -165,7 +171,7 @@ this skips model downloads; it does not supply missing model assets for device u
 
 use home to open **look around**, **find something**, **saved**, **live scan** or **walk mode**. history and settings are also available from home.
 
-say “Eye”, “눈길아” or “Nigoh” before a command. a wake word and command can be spoken together, for example “Eye, saved”.
+say “Eye” or “눈길아” before a command. a wake word and command can be spoken together, for example “Eye, saved”.
 
 | english | 한국어 | o‘zbekcha | action |
 |---|---|---|---|
@@ -269,6 +275,6 @@ check compilation and android lint:
 
 ## ⚖️ license
 
-nungil is released under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. see [LICENSE](LICENSE) for the terms.
+eye is released under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. see [LICENSE](LICENSE) for the terms.
 
 YOLO26 is licensed under AGPL-3.0. MediaPipe models, the referenced FaceNet project, Vosk and its uzbek model use Apache-2.0; Pretendard uses the SIL Open Font License. RHVoice is a separate app and is not distributed here; its uzbek voices are CC BY-NC-SA 4.0 (non-commercial). third-party components retain their respective licences.

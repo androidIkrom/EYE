@@ -1,5 +1,6 @@
 package com.nungil.core.voice
 
+import com.nungil.core.lang.Uz
 import com.nungil.contract.Dest
 import com.nungil.contract.ItemKind
 import com.nungil.contract.Lang
@@ -138,6 +139,22 @@ class UzCommandsTest {
         assertNull(bus("avtobus kartamni top"))
     }
 
+    /** The same command politely, coaxingly, or with a word before it. */
+    @Test fun waysToSayIt() {
+        for (said in listOf("atrofga qara", "atrofga qarang", "atrofga qarachi", "qani, atrofga qara", "endi atrofga qarang", "iltimos, atrofga qaragin")) {
+            assertEquals(said, VoiceCommand.Go(Dest.Scan(ScanMode.FULL)), parse(said))
+        }
+        assertEquals(VoiceCommand.ReadText, parse("bu yerda nima yozilgan"))
+        assertEquals(VoiceCommand.Go(Dest.Settings), parse("sozlamalarni oching"))
+        assertEquals(VoiceCommand.StopListening, parse("mikrofonni o‘chiring"))
+        assertEquals(QuickAsk.TIME, QuickAsk.of(UzCommands.english("hozir soat nechchi bo‘ldi")))
+        assertEquals(GoQuestion.WHICH_WAY, GoQuestion.of(UzCommands.english("qaerga boray")))
+        assertEquals(WalkCommand.GoTo("eng yaqin dorixona"), walk("dorixona qayerda"))
+        assertEquals("yoqing is no yo‘q", "yoqing", UzCommands.english("yoqing"))
+        assertEquals("the first one", UzCommands.english("bir"))
+        assertEquals("bus 21", UzCommands.english("yigirma birinchi avtobus"))
+    }
+
     @Test fun answers() {
         assertEquals(GoAnswer.Yes, GoAnswer.of(UzCommands.english("ha")))
         assertEquals(GoAnswer.Next, GoAnswer.of(UzCommands.english("keyingisi")))
@@ -151,10 +168,40 @@ class UzCommandsTest {
     @Test fun wakeWord() {
         val isCommand = { t: String -> VoiceCommandParser.parse(t) !is VoiceCommand.Unknown }
         fun decide(text: String, awake: Boolean) = WakeWord.decide(UzCommands.english(text), awake, isCommand)
-        assertEquals(WakeResult.Wake, decide("nigoh", false))
-        assertEquals(WakeResult.Sleep, decide("nigoh to‘xta", true))
-        assertEquals(WakeResult.Command("settings", wake = true), decide("Nigoh, sozlamalar", false))
+        for (eye in listOf("Eye", "ay", "ayt", "ai")) {
+            assertEquals(eye, WakeResult.Wake, decide(eye, false))
+            assertEquals(eye, WakeResult.Sleep, decide("$eye to‘xta", true))
+            assertEquals(eye, WakeResult.Command("settings", wake = true), decide("$eye, sozlamalar", false))
+        }
+        assertEquals(WakeResult.Sleep, decide("ay to'xtab", true))
+        assertEquals(WakeResult.Command("settings", wake = true), decide("a sozlamalar", false))
         assertEquals(WakeResult.Ignore, decide("sozlamalar", false))
+    }
+
+    @Test fun soundsAndNamesLikeEyeDoNotWake() {
+        val isCommand = { t: String -> VoiceCommandParser.parse(t) !is VoiceCommand.Unknown }
+        for (text in listOf("a", "ayn", "a kecha bordik", "Aygul", "ayiq", "ayol", "nigoh", "Nigoh, sozlamalar")) {
+            assertEquals(text, WakeResult.Ignore, WakeWord.decide(UzCommands.english(text), false, isCommand))
+        }
+        assertEquals("Aygul", UzCommands.withoutWakeWord("Aygul"))
+        assertEquals("Ali", UzCommands.withoutWakeWord("ay Ali"))
+    }
+
+    @Test fun theVoiceSaysEyeAsItSounds() {
+        assertEquals("Meni uyg‘otish uchun ay deng.", Uz.spoken("Meni uyg‘otish uchun Eye deng."))
+        assertEquals("Meyer", Uz.spoken("Meyer"))
+    }
+
+    @Test fun abbreviationsAreSpelledOutForTheVoice() {
+        assertEquals("Dori-Darmon raqam 20 dorixonasi", Uz.spoken("Dori-Darmon №20 dorixonasi"))
+        assertEquals("ji pi es signali kuchsiz", Uz.spoken("GPS signali kuchsiz"))
+        assertEquals("matn yoki kyu ar kodga", Uz.spoken("matn yoki QR kodga"))
+        assertEquals("te te ze bozori", Uz.spoken("TTZ bozori"))
+        assertEquals("en be u", Uz.spoken("NBU"))
+        assertEquals("4 daraja", Uz.spoken("4°"))
+        assertEquals("Mirzo Ulug‘bek ko‘chasi", Uz.spoken("M. Ulug‘bek ko‘chasi"))
+        assertEquals("em Yusuf ko‘chasi, she Rashidov", Uz.spoken("M. Yusuf ko‘chasi, Sh.Rashidov"))
+        for (text in listOf("TATU", "MUM", "XX asr", "13T avtobus", "Chorsu, 2 metr, chapda.")) assertEquals(text, Uz.spoken(text))
     }
 
     @Test fun namesAndTalkAreLeftAlone() {

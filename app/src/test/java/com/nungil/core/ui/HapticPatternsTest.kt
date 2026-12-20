@@ -22,6 +22,11 @@ class HapticPatternsTest {
 
     @Test fun foundIsTwoPulses() = assertEquals(2, HapticPatterns.pulses(Buzz.FOUND))
 
+    @Test fun aTurnIsCounted() {
+        assertEquals(1, HapticPatterns.pulses(Buzz.TURN_LEFT))
+        assertEquals(2, HapticPatterns.pulses(Buzz.TURN_RIGHT))
+    }
+
     @Test fun errorIsTheLongest() {
         val error = HapticPatterns.onMs(Buzz.ERROR)
         Buzz.values().filter { it != Buzz.ERROR }.forEach { assertTrue(it.name, HapticPatterns.onMs(it) < error) }

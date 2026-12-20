@@ -6,7 +6,7 @@
     <string name="walking_status_depth">Masofa kamera bilan o‘lchanmoqda.</string>
     <string name="walking_status_no_depth">Bu telefon masofani o‘lchay olmaydi: faqat odamlar, transport va taniydigan narsalarim haqida aytaman.</string>
     <string name="walking_status_paused">To‘xtatib turildi. Boshlash tugmasini bosing yoki “boshla” deng.</string>
-    <string name="walking_status_navigating">%1$s tomon yo‘l ko‘rsatilmoqda. Yo‘nalish: openrouteservice, xarita: OpenStreetMap ishtirokchilari.</string>
+    <string name="walking_status_navigating">%1$s. © openrouteservice, © OpenStreetMap ishtirokchilari.</string>
     <string name="walking_status_beacon">%1$s tomon yo‘nalish bo‘yicha olib boryapman.</string>
     <string name="walking_camera_description">Yurish rejimi kamerasi tasviri</string>
     <string name="walking_stop">To‘xtatish</string>
@@ -19,4 +19,24 @@
     <string name="walking_go_start">Borish</string>
     <string name="walking_go_where">Qayerga boramiz?</string>
     <string name="walking_go_to">Manzil: %1$s</string>
+    <string name="walking_go_home">Uyga</string>
+    <string name="walking_go_bus">Avtobus bekati</string>
+    <string name="walking_go_metro">Metro</string>
+    <string name="walking_go_pharmacy">Dorixona</string>
+    <string name="walking_go_clinic">Poliklinika</string>
+    <string name="walking_go_hospital">Shifoxona</string>
+    <string name="walking_go_where_am_i">Men qayerdaman</string>
+    <string name="walking_go_save">Shu joyni saqlash</string>
+    <string name="walking_go_saved">Saqlangan joylar</string>
+    <string name="walking_go_recent">Oxirgi manzillar</string>
+    <string name="walking_go_save_home">Turgan joyimni uy deb saqlash</string>
+    <string name="walking_go_delete">O‘chirish</string>
+    <string name="walking_go_cancel">Bekor qilish</string>
+    <string name="walking_go_delete_ask">%1$s o‘chirilsinmi?</string>
+    <string name="walking_ask_far">Qancha qoldi</string>
+    <string name="walking_ask_way">Qaysi tomonga</string>
+    <string name="walking_ask_repeat">Takrorlash</string>
+    <string name="walking_ask_route">Butun yo‘l</string>
+    <string name="walking_updates_on">Har daqiqada xabar: yoqilgan</string>
+    <string name="walking_updates_off">Har daqiqada xabar: o‘chirilgan</string>
 </resources>

@@ -127,6 +127,9 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
     private lateinit var voice: VoiceInput
     private var askedMicThisRun = false
     private var lastNotUnderstoodAt = -RecognizerPolicy.NOT_UNDERSTOOD_GAP_MS
+
+    /** "I did not understand" said since the last command that was understood. */
+    private var notUnderstood = 0
     private val voiceOnState = MutableStateFlow(false)
 
     /** "take me to X" said on another screen: delivered to walk mode once it opens. */
@@ -301,7 +304,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
             wanted = { uiLang },
             onCaption = { text ->
                 binding.caption.text = text
-                binding.caption.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
+                binding.caption.visibility = if (text.isNotBlank()) View.VISIBLE else if (captionSteady) View.INVISIBLE else View.GONE
             },
             onVoiceChoice = ::onVoiceChoice,
         )
@@ -496,6 +499,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
                 return
             }
             WakeResult.Wake -> {
+                notUnderstood = 0
                 wakeUp()
                 return
             }
@@ -508,6 +512,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
                 wake.text
             }
         }
+        if (isCommand(text)) notUnderstood = 0
         // "Last bus 12" is a question on every screen too; before the clock, which takes every "몇 시". Not the app's
         // own answer heard by the microphone.
         if (dictation == null || dictationAccepts != null) BusAsk.of(text)?.let { ask ->
@@ -588,8 +593,9 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         // An always-on microphone also hears people nearby: say "I did not understand" only now and then.
         if (command is VoiceCommand.Unknown) {
             val now = SystemClock.elapsedRealtime()
-            if (now - lastNotUnderstoodAt < RecognizerPolicy.NOT_UNDERSTOOD_GAP_MS) return
+            if (!RecognizerPolicy.saysNotUnderstood(now - lastNotUnderstoodAt, notUnderstood)) return
             lastNotUnderstoodAt = now
+            notUnderstood++
         }
         handleCommand(command)
     }
@@ -709,6 +715,8 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
     /** Help for a spoken topic, else for the screen on top. */
     private fun helpText(topic: String?): String {
         topic?.let { t -> ScreenHelp.forTopic(t, lang)?.let { return it } }
+        // Going somewhere is a step of walk mode with its own buttons and commands.
+        if ((currentScreen() as? WalkFragment)?.isGoing == true) return ScreenHelp.forScreen("go", lang)
         val screen = navController.currentDestination?.id?.let { resources.getResourceEntryName(it) } ?: "home"
         return ScreenHelp.forScreen(screen, lang)
     }
@@ -944,6 +952,19 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
         silenceAll()
         pendingWalkCommand = WalkCommand.GoMode
         open(Dest.Walk)
+    }
+
+    private var captionSteady = false
+
+    /**
+     * Always two lines while a route runs: a sentence comes every ten seconds, and with one line and then three the
+     * buttons above it moved away under the finger.
+     */
+    fun setCaptionSteady(on: Boolean) {
+        captionSteady = on
+        binding.caption.minLines = if (on) 2 else 0
+        binding.caption.maxLines = if (on) 2 else 3
+        if (binding.caption.text.isBlank()) binding.caption.visibility = if (on) View.INVISIBLE else View.GONE
     }
 
     /** A screen may rename itself (walk mode shows "Go somewhere" in Go mode). */

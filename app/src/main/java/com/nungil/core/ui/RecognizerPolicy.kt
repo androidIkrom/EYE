@@ -77,6 +77,17 @@ class RecognizerPolicy {
         /** "I did not understand" is said at most once in this long (people nearby are heard too). */
         const val NOT_UNDERSTOOD_GAP_MS = 10_000L
 
+        /**
+         * After this many in a row with no command between them it is a talk in the room, and the next waits
+         * [NOT_UNDERSTOOD_TALK_GAP_MS]: the app said it ten times in four minutes of talk (the logs, 2026-12-19).
+         */
+        const val NOT_UNDERSTOOD_IN_A_ROW = 2
+        const val NOT_UNDERSTOOD_TALK_GAP_MS = 60_000L
+
+        /** Whether to say it now, [sinceLastMs] after the last one, said [inARow] times since a command was understood. */
+        fun saysNotUnderstood(sinceLastMs: Long, inARow: Int): Boolean =
+            sinceLastMs >= if (inARow >= NOT_UNDERSTOOD_IN_A_ROW) NOT_UNDERSTOOD_TALK_GAP_MS else NOT_UNDERSTOOD_GAP_MS
+
         /** An answer in words still being said is taken once it has been in them this long. */
         const val EARLY_ANSWER_MS = 600L
 

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. "Where to?" before anything is searched: the usual places, the saved ones and the last destinations. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/walking_go_start"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_home"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_home"
+            app:icon="@drawable/walking_ic_home" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_bus"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_bus"
+            app:icon="@drawable/walking_ic_bus" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_metro"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_metro"
+            app:icon="@drawable/walking_ic_metro" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_pharmacy"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_pharmacy"
+            app:icon="@drawable/walking_ic_pharmacy" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_clinic"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_clinic"
+            app:icon="@drawable/walking_ic_hospital" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_hospital"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_hospital"
+            app:icon="@drawable/walking_ic_hospital" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_where_am_i"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_where_am_i"
+            app:icon="@drawable/walking_ic_place" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/walking_go_save"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/walking_go_save"
+            app:icon="@drawable/ng_ic_saved" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/walking_go_saved_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap_large"
+        android:text="@string/walking_go_saved"
+        android:textAppearance="@style/TextAppearance.Nungil.Headline" />
+
+    <LinearLayout
+        android:id="@+id/walking_go_saved_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/walking_go_recent_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ng_gap_large"
+        android:text="@string/walking_go_recent"
+        android:textAppearance="@style/TextAppearance.Nungil.Headline" />
+
+    <LinearLayout
+        android:id="@+id/walking_go_recent_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

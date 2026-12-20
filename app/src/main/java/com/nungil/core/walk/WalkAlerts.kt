@@ -33,20 +33,27 @@ fun Alert.toNotice(): Notice =
 /** Saved places kept as text lines "name\tlat\tlon". */
 object PlacesCodec {
     fun encode(places: List<Place>): String =
-        places.joinToString("\n") { "${it.name.replace('\t', ' ').replace('\n', ' ').trim()}\t${it.point.lat}\t${it.point.lon}" }
+        places.joinToString("\n") { "${it.name.replace('\t', ' ').replace('\n', ' ').trim()}\t${it.point.lat}\t${it.point.lon}" + if (it.onRoad) "\t$ROAD" else "" }
 
     fun decode(text: String?): List<Place> =
         text.orEmpty().lines().mapNotNull { line ->
             val parts = line.split('\t')
-            if (parts.size != 3) return@mapNotNull null
+            if (parts.size !in 3..4) return@mapNotNull null
             val lat = parts[1].toDoubleOrNull() ?: return@mapNotNull null
             val lon = parts[2].toDoubleOrNull() ?: return@mapNotNull null
-            if (parts[0].isBlank()) null else Place(parts[0], LatLon(lat, lon))
+            if (parts[0].isBlank()) null else Place(parts[0], LatLon(lat, lon), parts.getOrNull(3) == ROAD)
         }
 
     /** Saving a name that exists replaces it (case-insensitive). */
     fun put(places: List<Place>, place: Place): List<Place> =
         places.filterNot { it.name.equals(place.name, ignoreCase = true) } + place
+
+    fun remove(places: List<Place>, name: String): List<Place> = places.filterNot { it.name.equals(name, ignoreCase = true) }
+
+    /** The destinations, the newest first: one of the same name ("bus stop") is another place unless it is near. */
+    fun recent(places: List<Place>, place: Place): List<Place> =
+        (listOf(place) + places.filterNot { it.name.equals(place.name, ignoreCase = true) && Beacon.distanceMetres(it.point, place.point) <= SAME_M })
+            .take(MAX_RECENT)
 
     /** Exact name first, then containment either way ("home" finds "my home"). */
     fun find(places: List<Place>, query: String): Place? {
@@ -67,4 +74,7 @@ object PlacesCodec {
     }
 
     private const val SHORT_NAME = 4
+    private const val ROAD = "road"
+    private const val SAME_M = 100.0
+    const val MAX_RECENT = 5
 }

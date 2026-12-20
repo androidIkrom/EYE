@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.nungil.contract.Lang
 import com.nungil.contract.app.Speaker
+import com.nungil.core.lang.Uz
 import com.nungil.core.ui.LangSupport
 import com.nungil.core.ui.SpeechQueue
 import com.nungil.core.ui.VoiceChoice
@@ -51,6 +52,9 @@ class TtsSpeaker(
 
     /** The pitch was raised for the last sentence and has to go back. */
     private var pitchRaised = false
+
+    /** Dilnavoz is speaking, at the pace and pitch that suit her (VoicePick). */
+    private var dilnavoz = false
     private var closed = false
 
     /** True while the user is talking: nothing is spoken until [resumeAfterUser]. */
@@ -180,12 +184,20 @@ class TtsSpeaker(
         val want = wanted()
         val choice = VoicePick.choose(want, support(want))
         tts.language = Locale.forLanguageTag(choice.speak.speechTag)
+        dilnavoz = choice.speak == Lang.UZ && useDilnavoz()
+        Log.i("Nungil", "Voice: ${runCatching { tts.voice?.name }.getOrNull()}")
         // The same voice as before is missing still: it has been said.
         if (choice == lastChoice) return
         lastChoice = choice
         onVoiceChoice(choice)
         choice.notice?.let { queue.add(it) }
     }
+
+    private fun useDilnavoz(): Boolean = runCatching {
+        val uzbek = tts.voices.orEmpty().filter { it.locale.language == Locale.forLanguageTag(Lang.UZ.speechTag).language }
+        val name = VoicePick.uzbekVoice(uzbek.map { it.name }) ?: return false
+        tts.setVoice(uzbek.first { it.name == name }) == TextToSpeech.SUCCESS
+    }.getOrDefault(false)
 
     override fun say(text: String) = onMain {
         queue.add(text)
@@ -281,22 +293,27 @@ class TtsSpeaker(
             return
         }
         val cheer = bright.remove(text)
-        if (cheer || pitchRaised) {
-            // The user's own pitch (phone settings) stays the base; before the first bright sentence it is never set.
-            val own = Settings.Secure.getInt(resolver, Settings.Secure.TTS_DEFAULT_PITCH, NORMAL_PITCH) / NORMAL_PITCH.toFloat()
-            runCatching { tts.setPitch(if (cheer) own * BRIGHT_PITCH else own) }
+        // The user's own pitch and pace (phone settings) stay the base.
+        if (dilnavoz) runCatching { tts.setSpeechRate(own(Settings.Secure.TTS_DEFAULT_RATE) * VoicePick.UZBEK_RATE) }
+        if (cheer || pitchRaised || dilnavoz) {
+            val base = own(Settings.Secure.TTS_DEFAULT_PITCH) * if (dilnavoz) VoicePick.UZBEK_PITCH else 1f
+            runCatching { tts.setPitch(if (cheer) base * BRIGHT_PITCH else base) }
             pitchRaised = cheer
         }
         val id = "nungil-${counter++}"
         // With the moment a thing was confirmed ("Live:"), this shows how late it was said.
         Log.i("Nungil", "Saying \"$text\"")
         currentId = id
-        currentText = text
-        if (tts.speak(text, mode, null, id) != TextToSpeech.SUCCESS) {
+        // As it sounds, for the microphone that hears it too.
+        val sound = if (lastChoice?.speak == Lang.UZ) Uz.spoken(text) else text
+        currentText = sound
+        if (tts.speak(sound, mode, null, id) != TextToSpeech.SUCCESS) {
             currentId = null
             queue.done()
         }
     }
+
+    private fun own(setting: String): Float = Settings.Secure.getInt(resolver, setting, NORMAL) / NORMAL.toFloat()
 
     private fun finished(utteranceId: String?) {
         main.post {
@@ -323,8 +340,8 @@ class TtsSpeaker(
         /** How much higher the brighter voice is. */
         const val BRIGHT_PITCH = 1.18f
 
-        /** The phone's pitch setting for an unchanged voice. */
-        const val NORMAL_PITCH = 100
+        /** The phone's pitch and pace settings for an unchanged voice. */
+        const val NORMAL = 100
         const val MAX_BRIGHT = 8
     }
 

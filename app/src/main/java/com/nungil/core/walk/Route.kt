@@ -22,6 +22,8 @@ data class RouteStep(
     val distanceM: Float,
     val maneuver: LatLon,
     val pointIndex: Int,
+    /** The street it leads into, as the map writes it; empty when it has none. */
+    val street: String = "",
 )
 
 data class Route(
@@ -33,6 +35,7 @@ data class Route(
 
 /** openrouteservice JSON: the request body and the answers we read (spec §1). */
 object OrsJson {
+    const val STRAIGHT_TYPE = 6
     const val ARRIVE_TYPE = 10
     const val DEPART_TYPE = 11
 
@@ -74,6 +77,7 @@ object OrsJson {
                         distanceM = st.optDouble("distance", 0.0).toFloat(),
                         maneuver = line[index],
                         pointIndex = index,
+                        street = st.optString("name", "").trim().takeIf { it != "-" }.orEmpty(),
                     ),
                 )
             }
@@ -120,7 +124,8 @@ sealed interface Announcement {
     val text: String
 
     data class Prepare(override val text: String) : Announcement
-    data class Turn(override val text: String) : Announcement
+    /** [side]: for the vibration; null for one that is neither left nor right. */
+    data class Turn(override val text: String, val side: Side? = null) : Announcement
     data class Arrived(override val text: String) : Announcement
     data class OffRoute(override val text: String) : Announcement
     data class WrongWay(override val text: String) : Announcement
@@ -228,7 +233,7 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
             ahead <= TURN_M && turned != current -> {
                 turned = current
                 current++
-                Announcement.Turn(RoutePhrases.turn(step, lang))
+                Announcement.Turn(RoutePhrases.turn(step, lang), GoMath.turnSide(step.type))
             }
             ahead <= PREPARE_M && ahead > TURN_M && prepared != current -> {
                 prepared = current
@@ -257,6 +262,14 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         }
         val step = guided[i]
         return GoState(step.maneuver, RoutePhrases.display(step, lang), max(0f, along[step.pointIndex] - myAlong), remaining)
+    }
+
+    /** The turns still ahead of [at], each with the metres from the one before it (the first from [at]). */
+    fun upcoming(at: LatLon): List<Pair<RouteStep, Float>> {
+        var from = nearest(project(at)).second
+        return guided.filter { it.type != OrsJson.STRAIGHT_TYPE && along[it.pointIndex] > from + TURN_M }.map { step ->
+            (step to along[step.pointIndex] - from).also { from = along[step.pointIndex] }
+        }
     }
 
     /**
@@ -354,6 +367,13 @@ object GoMath {
         return rel
     }
 
+    /** The way an openrouteservice turn type goes; null for straight on, a roundabout and the ends of the route. */
+    fun turnSide(type: Int): Side? = when (type) {
+        0, 2, 4, 12 -> Side.LEFT
+        1, 3, 5, 13 -> Side.RIGHT
+        else -> null
+    }
+
     /**
      * Which side of the line from [from] to [to] (walked that way) [point] is on; null within [SIDE_MIN_M] of the
      * line, where "left" or "right" would be a guess.
@@ -446,9 +466,13 @@ object RoutePhrases {
         return lang.pick(
             "In $d, ${what(step, lang).replaceFirstChar { it.lowercase() }}.",
             "$d 앞에서 ${typePhrase(step.type, lang)}.",
-            "${d}dan keyin ${typePhrase(step.type, lang)}.",
+            "${d}dan keyin ${typePhrase(step.type, lang)}${into(step)}.",
         )
     }
+
+    /** ", Amir Temur shoh ko‘chasi" after an Uzbek turn. Only in Latin letters: the Uzbek voice reads no others. */
+    private fun into(step: RouteStep): String =
+        if (step.street.any { it in 'a'..'z' } && step.street.none { it.code in 0x400..0x4FF }) ", ${step.street}" else ""
 
     fun turn(step: RouteStep, lang: Lang): String =
         lang.pick(
@@ -594,7 +618,7 @@ object RoutePhrases {
     /** The next instruction as shown on screen: openrouteservice's English text, or the turn in Korean. */
     fun display(step: RouteStep, lang: Lang): String =
         if (lang == Lang.EN && step.instruction.isNotBlank()) step.instruction.trim().trimEnd('.')
-        else typePhrase(step.type, lang).replaceFirstChar { it.uppercase() }
+        else typePhrase(step.type, lang).replaceFirstChar { it.uppercase() } + if (lang == Lang.UZ) into(step) else ""
 
     /** "In 40 metres · 240 metres left" / "40미터 후 · 240미터 남았어요" */
     fun goDistance(toTargetM: Float, remainingM: Float, lang: Lang): String {
@@ -631,6 +655,59 @@ object RoutePhrases {
             straight -> "$d in a straight line, $t."
             else -> "$d left, $t."
         }
+    }
+
+    /** On the screen under the distances: "About 6 minutes · arriving 14:35". */
+    fun arrival(seconds: Float, hour: Int, minute: Int, lang: Lang): String {
+        val at = "%d:%02d".format(java.util.Locale.ROOT, hour, minute)
+        return timeLeft(seconds, lang).replaceFirstChar { it.uppercase() } + " · " + lang.pick("arriving $at", "$at 도착", "$at da yetasiz")
+    }
+
+    /**
+     * The whole route: what is left, then every turn of [turns] (Navigator.upcoming) with the metres before it, at most
+     * [MAX_TURNS_SAID], for a walker who wants to know the way before walking it.
+     */
+    fun overview(turns: List<Pair<RouteStep, Float>>, name: String, remainingM: Float, seconds: Float, lang: Lang): String {
+        val n = turns.size
+        val count = lang.pick(if (n == 0) "No turns." else if (n == 1) "1 turn." else "$n turns.", if (n == 0) "갈림길은 없어요." else "갈림길 ${n}개예요.", if (n == 0) "Burilish yo‘q." else "$n ta burilish.")
+        val said = turns.take(MAX_TURNS_SAID).map { (step, metres) ->
+            val d = WalkPhrases.far(metres.toDouble(), lang)
+            val what = display(step, lang).replaceFirstChar { it.lowercase() }
+            lang.pick("In $d, $what.", "$d 후 $what.", "${d}dan keyin $what.")
+        }
+        val more = n - MAX_TURNS_SAID
+        val end = if (more > 0) {
+            lang.pick("And $more more.", "그리고 ${more}개 더 있어요.", "Va yana $more ta burilish.")
+        } else {
+            val d = WalkPhrases.far((remainingM - turns.sumOf { it.second.toDouble() }).coerceAtLeast(0.0), lang)
+            lang.pick("Then $name in $d.", "그다음 $d 후 $name.", "So‘ng ${d}dan keyin $name.")
+        }
+        return (listOf(progress(remainingM, seconds, straight = false, lang), count) + said + end).joinToString(" ")
+    }
+
+    const val MAX_TURNS_SAID = 6
+
+    /** A new route after leaving the old one, or the first one after the network came back; [next] is said after it. */
+    fun newRoute(next: String, lang: Lang): String = lang.pick("New route. ", "새 경로예요. ", "Yangi yo‘l topildi. ") + next
+
+    fun locationOff(lang: Lang): String =
+        lang.pick(
+            "Location is switched off in the phone. Switch it on, then come back.",
+            "휴대폰 위치 기능이 꺼져 있어요. 켠 다음 돌아와 주세요.",
+            "Telefonda joylashuv o‘chirilgan. Uni yoqing, keyin shu yerga qayting.",
+        )
+
+    fun noFixYet(lang: Lang): String =
+        lang.pick(
+            "I still don't know where you are. Go outside or near a window.",
+            "아직 위치를 찾지 못했어요. 밖이나 창가로 가 주세요.",
+            "Joylashuv hali aniqlanmadi. Ochiq joyga yoki deraza yoniga boring.",
+        )
+
+    /** After "Saved this place as home." when the fix was poor. */
+    fun roughly(accuracyM: Float, lang: Lang): String {
+        val d = WalkPhrases.far(accuracyM.toDouble(), lang)
+        return lang.pick(" It may be off by $d.", " $d 정도 틀릴 수 있어요.", " Xatolik $d gacha bo‘lishi mumkin.")
     }
 
     private const val LESS_THAN_A_MINUTE_S = 45f

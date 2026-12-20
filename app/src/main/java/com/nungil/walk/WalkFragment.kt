@@ -2,6 +2,7 @@ package com.nungil.walk
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -13,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Surface
@@ -50,12 +52,15 @@ import com.nungil.core.walk.FixAge
 import com.nungil.core.walk.GpsSignal
 import com.nungil.core.walk.LatLon
 import com.nungil.core.walk.Navigator
+import com.nungil.core.walk.OnCourse
 import com.nungil.core.walk.Place
+import com.nungil.core.walk.PlaceKind
 import com.nungil.core.walk.PlaceNames
 import com.nungil.core.walk.PlacesCodec
 import com.nungil.core.walk.PlaceQuery
 import com.nungil.core.walk.RerouteGate
 import com.nungil.core.walk.RoutePhrases
+import com.nungil.core.walk.Side
 import com.nungil.core.walk.StepLength
 import com.nungil.core.walk.TrackingRestart
 import com.nungil.core.ui.Announcer
@@ -68,6 +73,7 @@ import com.nungil.design.resolveColorAttr
 import com.nungil.scan.CameraSession
 import com.nungil.scan.HeadingProvider
 import com.nungil.shell.MainActivity
+import java.util.Calendar
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.Locale
@@ -145,6 +151,11 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private var network: ExecutorService = Executors.newSingleThreadExecutor()
     private val source: RouteSource? = BuildConfig.ORS_API_KEY.takeIf { it.isNotBlank() }?.let { OrsRouteSource(it) }
     private val gate = RerouteGate()
+
+    /** There is a route but it could not be fetched (no network): asked for again each minute while the beacon guides. */
+    private var routeMissing = false
+    private var routeAskedAt = 0L
+    private val onCourse = OnCourse()
     private var navigator: Navigator? = null
     private var target: Place? = null
     private var pendingNav: Alert? = null
@@ -172,7 +183,29 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private class Offer(val candidates: List<Place>, val index: Int, val here: LatLon, var askedAgain: Boolean = false)
     private var offer: Offer? = null
     private var searches = 0
+
+    /** What the search box held when the last search began. */
+    private var searched = ""
     private var onFirstFix: ((LatLon) -> Unit)? = null
+
+    /** What waits for a fix may start from the last known place when none comes. */
+    private var oldFixWillDo = false
+    private var noFixSaid = 0
+    private val noFix = object : Runnable {
+        override fun run() {
+            val waiting = onFirstFix ?: return
+            if (_binding == null) return
+            val old = location.last
+            if (oldFixWillDo && old != null) {
+                onFirstFix = null
+                say(RoutePhrases.gpsWeak(services.lang))
+                waiting(old)
+                return
+            }
+            say(RoutePhrases.noFixYet(services.lang))
+            if (++noFixSaid < NO_FIX_TIMES) main.postDelayed(this, NO_FIX_MS)
+        }
+    }
     private var afterLocationGranted: (() -> Unit)? = null
 
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -229,31 +262,45 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         binding.walkingGl.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         binding.walkingMain.setOnClickListener {
             when {
-                goMode && !navigating() -> goPanel.query().takeIf { it.isNotEmpty() }?.let { searchPlaces(it) }
+                goMode && !navigating() -> goPressed()
                 goMode -> stopNavigation()
                 else -> setRunning(!running)
             }
         }
         // Go mode: back from the route returns to the search, not to Home.
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, goBack)
-        goPanel = GoPanel(
-            binding,
-            onSearch = { q -> searchPlaces(q) },
-            onMic = { services.askForWords(viewLifecycleOwner) { q -> binding.walkingGoQuery.setText(q); searchPlaces(q) } },
-            onPick = { place ->
-                offer = null
-                (activity as? MainActivity)?.dropWords()
-                withLocation { here -> requestRoute(here, place, reroute = false) }
-            },
-        )
+        goPanel = GoPanel(binding, goButtons)
+        goPanel.showUpdates(progress.quiet)
+        val goingTo = savedInstanceState?.takeIf { !goMode }?.let { restoreGo(it) }
         // Opened for Go mode ("take me to X", the Go card): say "Where to?" there, not the walk intro.
         val pending = (activity as? MainActivity)?.takePendingWalkCommand()
-        if (pending !is WalkCommand.GoMode && pending !is WalkCommand.GoTo) say(WalkPhrases.started(services.lang))
-        pending?.let { onWalkCommand(it) }
+        if (!goMode && pending !is WalkCommand.GoMode && pending !is WalkCommand.GoTo) say(WalkPhrases.started(services.lang))
+        // Back from another screen: the same fragment with a new view, so its step is shown again.
+        if (goMode) target?.let { showGoRoute(it) } ?: showGoSearch()
+        if (pending != null) onWalkCommand(pending) else goingTo?.let { requestRoute(it) }
         if (goMode) {
             main.removeCallbacks(goTicker)
             main.post(goTicker)
         }
+    }
+
+    /**
+     * The phone going over to its dark theme in the evening makes a new activity, and this screen came back as plain
+     * walk mode in the middle of a route, without a word. The place is kept and the route asked for again.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_GO, goMode)
+        target?.let { outState.putString(STATE_TARGET, PlacesCodec.encode(listOf(it))) }
+    }
+
+    /** Go mode again as it was saved, and the place to go on to, if a route was running. */
+    private fun restoreGo(state: Bundle): Place? {
+        if (!state.getBoolean(STATE_GO)) return null
+        goMode = true
+        val context = requireContext().applicationContext
+        network.execute { NearbyStore.load(context) }
+        return PlacesCodec.decode(state.getString(STATE_TARGET)).firstOrNull()
     }
 
     /**
@@ -270,7 +317,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             askCamera.launch(Manifest.permission.CAMERA)
         }
         startSteps()
-        if ((navigator != null || target != null) && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) location.start()
+        if ((navigator != null || target != null || onFirstFix != null) && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) location.start()
     }
 
     override fun onStop() {
@@ -288,6 +335,11 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         ar = null
         network.shutdownNow()
         main.removeCallbacksAndMessages(null)
+        onFirstFix = null
+        // An answer still on its way is lost with the network thread: the route is asked for again by beacon.
+        rerouting = false
+        if (navigator == null && target != null) routeMissing = true
+        (activity as? MainActivity)?.setCaptionSteady(false)
         _binding = null
         super.onDestroyView()
     }
@@ -517,10 +569,13 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                         if (n.isNotEmpty()) onWalkCommand(WalkCommand.SavePlace(n))
                     }
                 } else {
-                    withLocation { here ->
+                    // From a fix made now: the last known place can be hours and streets away.
+                    withFreshLocation { here ->
                         places.save(Place(name, here))
                         services.haptics.buzz(Buzz.DONE)
-                        say(WalkPhrases.placeSaved(name, services.lang))
+                        val rough = location.accuracyM.takeIf { it > ROUGH_M }?.let { RoutePhrases.roughly(it, services.lang) }.orEmpty()
+                        say(WalkPhrases.placeSaved(name, services.lang) + rough)
+                        if (goMode) showSavedPlaces() else if (!navigating()) location.stop()
                     }
                 }
             }
@@ -535,8 +590,96 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private val goBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             services.speaker.stop()
-            stopNavigation()
+            if (navigating()) {
+                stopNavigation()
+                return
+            }
+            // From what was found back to "Where to?"; a search still running must not bring its answer there.
+            searches++
+            dropOffer()
+            stopWaiting()
+            showGoSearch()
         }
+    }
+
+    /** The buttons of "Where to?" and of a running route (GoPanel): each does what its sentence does. */
+    private val goButtons = object : GoPanel.Listener {
+        override fun search(query: String) {
+            dropOffer()
+            searchPlaces(query)
+        }
+
+        override fun mic() {
+            dropOffer()
+            services.askForWords(viewLifecycleOwner) { q ->
+                binding.walkingGoQuery.setText(q)
+                searchPlaces(q)
+            }
+        }
+
+        override fun pick(place: Place) {
+            dropOffer()
+            requestRoute(place)
+        }
+
+        override fun home() {
+            dropOffer()
+            val home = places.all().firstOrNull { PlaceNames.isHome(it.name) }
+            if (home == null) say(RoutePhrases.noSavedHome(services.lang)) else pick(home)
+        }
+
+        override fun nearest(kind: PlaceKind) {
+            val query = kind.nearest(services.lang)
+            binding.walkingGoQuery.setText(query)
+            search(query)
+        }
+
+        override fun ask(question: GoQuestion) = answer(question)
+
+        override fun save(name: String?) = onWalkCommand(WalkCommand.SavePlace(name))
+
+        override fun delete(place: Place) {
+            places.delete(place)
+            places.forget(place)
+            services.haptics.buzz(Buzz.DONE)
+            showSavedPlaces()
+        }
+    }
+
+    /** "Go": to the place that was just read out, unless another one has been typed since; else it looks for what is typed. */
+    private fun goPressed() {
+        val q = goPanel.query()
+        val asked = offer
+        when {
+            asked != null && q == searched -> onGoAnswer(asked, GoAnswer.Yes)
+            q.isEmpty() -> say(RoutePhrases.whereTo(services.lang))
+            else -> {
+                dropOffer()
+                searchPlaces(q)
+            }
+        }
+    }
+
+    private fun dropOffer() {
+        if (offer == null) return
+        offer = null
+        (activity as? MainActivity)?.dropWords()
+    }
+
+    /** Going somewhere, or choosing where: for the screen's help. */
+    val isGoing: Boolean get() = goMode
+
+    /** The start page's lists: the saved places by distance, and the last destinations that are not among them. */
+    private fun showSavedPlaces() {
+        if (!onGoSearch()) return
+        val here = location.last
+        fun List<Place>.far() = map { p -> p to here?.let { Beacon.distanceMetres(it, p.point) } }
+        val saved = places.all()
+        goPanel.showPlaces(
+            saved.far().sortedBy { it.second ?: 0.0 },
+            places.recent().filter { r -> saved.none { it.name.equals(r.name, ignoreCase = true) } }.far(),
+            services.lang,
+        )
     }
 
     private fun navigating() = navigator != null || target != null
@@ -553,13 +696,16 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         if (!navigating()) showGoSearch(query.orEmpty())
         if (query == null) {
             say(RoutePhrases.whereTo(services.lang))
-            withLocation { }
+            // Switched off in the phone: its settings open once a place is chosen, not over this question.
+            if (location.enabled) withLocation { showSavedPlaces() }
         }
     }
 
     /** Typed or spoken search: saved places first, then nearby results, all with their distance. */
     private fun searchPlaces(query: String, heard: List<String> = listOf(query)) {
+        searched = goPanel.query()
         goPanel.showSearching()
+        goBack.isEnabled = true
         withLocationFor(query) { here ->
             findPlaces(source, heard, here)
         }
@@ -712,6 +858,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         running = false
         services.beeper.stop()
         (activity as? MainActivity)?.setScreenTitle(getString(R.string.walking_go_title))
+        (activity as? MainActivity)?.setCaptionSteady(false)
+        binding.walkingTitle.visibility = View.VISIBLE
         binding.walkingTitle.setText(R.string.walking_go_where)
         binding.walkingStatus.visibility = View.GONE
         binding.walkingAnnouncement.visibility = View.GONE
@@ -719,6 +867,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         binding.walkingMain.setText(R.string.walking_go_start)
         tintMain(R.attr.ngPrimary, R.attr.ngOnPrimary)
         goPanel.showSearch(query)
+        showSavedPlaces()
     }
 
     /** Step 2: like walk mode (camera, warnings) plus the arrow card; back or Stop returns to step 1. */
@@ -728,9 +877,11 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         announcer.reset()
         running = true
         (activity as? MainActivity)?.setScreenTitle(getString(R.string.walking_go_to, place.name))
-        binding.walkingTitle.text = getString(R.string.walking_go_to, place.name)
+        (activity as? MainActivity)?.setCaptionSteady(true)
+        // The bar above has the place; here its room goes to the buttons, and what is said is in the line at the bottom.
+        binding.walkingTitle.visibility = View.GONE
         binding.walkingStatus.visibility = View.VISIBLE
-        binding.walkingAnnouncement.visibility = View.VISIBLE
+        binding.walkingAnnouncement.visibility = View.GONE
         binding.walkingCameraCard.visibility = View.VISIBLE
         binding.walkingMain.setText(R.string.walking_stop)
         tintMain(R.attr.ngDanger, R.attr.ngOnDanger)
@@ -751,7 +902,14 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             val d = Beacon.distanceMetres(here, t.point).toFloat()
             GoState(t.point, RoutePhrases.headTo(t.name, lang), d, d)
         } ?: return
-        goPanel.showDirection(state, heading.headingDeg?.let { GoMath.arrowDeg(here, state.target, it) }, lang)
+        val h = heading.headingDeg
+        val seconds = pace.secondsFor(state.remainingM)
+        val at = Calendar.getInstance().apply { add(Calendar.SECOND, seconds.toInt()) }
+        val arrival = RoutePhrases.arrival(seconds, at.get(Calendar.HOUR_OF_DAY), at.get(Calendar.MINUTE), lang)
+        goPanel.showDirection(state, h?.let { GoMath.arrowDeg(here, state.target, it) }, arrival, lang)
+        // Felt when the phone points along the way: the walker finds it by turning, without waiting for words.
+        val ahead = navigator?.aheadPoint(here) ?: state.target
+        if (running && h != null && onCourse.update(GoMath.arrowDeg(here, ahead, h))) services.haptics.buzz(Buzz.CENTERED)
     }
 
     private fun withLocation(block: (LatLon) -> Unit) {
@@ -762,17 +920,34 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         }
         location.start()
         val here = location.last
-        if (here != null) {
-            block(here)
-        } else {
-            onFirstFix = block
-            say(WalkPhrases.waitingForLocation(services.lang))
+        if (here != null) block(here) else waitForFix(oldWillDo = false, block)
+    }
+
+    /** [block] with the next fix. With none after [NO_FIX_MS] it says what to do, or takes the last known place. */
+    private fun waitForFix(oldWillDo: Boolean, block: (LatLon) -> Unit) {
+        stopWaiting()
+        onFirstFix = block
+        oldFixWillDo = oldWillDo
+        if (!location.enabled) {
+            // Without it no fix ever comes. The phone's own switch is opened; back here the wait goes on (onStart).
+            say(RoutePhrases.locationOff(services.lang))
+            runCatching { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                .onFailure { Log.w(TAG, "No location settings screen", it) }
+            return
         }
+        say(WalkPhrases.waitingForLocation(services.lang))
+        noFixSaid = 0
+        main.postDelayed(noFix, NO_FIX_MS)
+    }
+
+    private fun stopWaiting() {
+        onFirstFix = null
+        main.removeCallbacks(noFix)
     }
 
     private fun onFix(p: LatLon) {
         onFirstFix?.let {
-            onFirstFix = null
+            stopWaiting()
             it(p)
         }
         val now = SystemClock.elapsedRealtime()
@@ -798,7 +973,12 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                 // came every five seconds.
                 val place = target
                 if (place == null || !gate.allow(now)) return
-                requestRoute(p, place, reroute = true)
+                fetchRoute(p, place, reroute = true)
+            }
+            is Announcement.Turn -> when (announcement.side) {
+                Side.LEFT -> services.haptics.buzz(Buzz.TURN_LEFT)
+                Side.RIGHT -> services.haptics.buzz(Buzz.TURN_RIGHT)
+                null -> Unit
             }
             is Announcement.WrongWay -> Log.i(TAG, String.format(Locale.US, "Go wrong way at %.0f m along the route", nav.progressM))
             else -> Unit
@@ -809,6 +989,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     /** By beacon (no route): the walker's speed from the shrinking distance, and the destination on the way in. */
     private fun beaconFix(p: LatLon, now: Long) {
         val place = target ?: return
+        if (routeMissing && !rerouting && now - routeAskedAt >= ASK_AGAIN_MS && gate.allow(now)) fetchRoute(p, place, reroute = true)
         val metres = Beacon.distanceMetres(p, place.point).toFloat()
         val start = beaconStartM ?: metres.also { beaconStartM = it }
         pace.add(now, start - metres, location.accuracyM)
@@ -876,6 +1057,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                 val quiet = question == GoQuestion.QUIET
                 progress.setQuiet(quiet, SystemClock.elapsedRealtime())
                 goSettings.quietUpdates = quiet
+                goPanel.showUpdates(quiet)
                 reply(if (quiet) RoutePhrases.updatesOff(lang) else RoutePhrases.updatesOn(lang))
             }
             else -> {
@@ -889,6 +1071,11 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                         reply(RoutePhrases.progress(state.remainingM, pace.secondsFor(state.remainingM), navigator == null, lang))
                         progress.said(SystemClock.elapsedRealtime())
                     }
+                    // By beacon there are no turns to read out: the direction is all there is.
+                    GoQuestion.OVERVIEW -> reply(
+                        navigator?.let { RoutePhrases.overview(it.upcoming(here), place.name, state.remainingM, pace.secondsFor(state.remainingM), lang) }
+                            ?: RoutePhrases.next(state, place.name, lang),
+                    )
                     GoQuestion.NEXT -> reply(RoutePhrases.next(state, place.name, lang))
                     GoQuestion.REPEAT -> reply(lastNav ?: RoutePhrases.next(state, place.name, lang))
                     GoQuestion.WHICH_WAY -> {
@@ -925,7 +1112,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             fun done(text: String) {
                 Log.i(TAG, "Go asked: ${GoQuestion.WHERE_AM_I} -> \"$text\"")
                 queueNavigation(text)
-                if (!navigating()) location.stop()
+                if (!navigating() && !goMode) location.stop()
             }
             val src = source ?: return@withFreshLocation done(withoutStreet())
             network.execute {
@@ -940,16 +1127,15 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
      * 8 km away (the emulator, 2026-12-19). A place by name starts from what is known, as before.
      */
     private fun withLocationFor(query: String, block: (LatLon) -> Unit) =
-        if (PlaceQuery.of(query).kind != null) withFreshLocation(block) else withLocation(block)
+        if (PlaceQuery.of(query).kind != null) withFreshLocation(block = block) else withLocation(block)
 
     /** [withLocation], but a last known place from before the updates started waits for the next fix (FixAge.usable). */
-    private fun withFreshLocation(block: (LatLon) -> Unit) {
+    private fun withFreshLocation(oldWillDo: Boolean = false, block: (LatLon) -> Unit) {
         withLocation { here ->
             if (FixAge.usable(location.fixAtMs, location.liveSinceMs, SystemClock.elapsedRealtime())) {
                 block(here)
             } else {
-                onFirstFix = block
-                say(WalkPhrases.waitingForLocation(services.lang))
+                waitForFix(oldWillDo, block)
             }
         }
     }
@@ -980,7 +1166,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             say(WalkPhrases.alreadyAt(saved.name, lang))
             return
         }
-        if (saved != null) requestRoute(here, saved, reroute = false) else findPlaces(source, heard, here)
+        if (saved != null) requestRoute(saved) else findPlaces(source, heard, here)
     }
 
     /**
@@ -1028,7 +1214,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
 
     private fun go(asked: Offer, index: Int) {
         offer = null
-        requestRoute(asked.here, asked.candidates[index], reroute = false)
+        requestRoute(asked.candidates[index])
     }
 
     /** Once; a second unclear answer is most likely somebody else talking, and the question is dropped. */
@@ -1042,7 +1228,13 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         listenForAnswer(asked)
     }
 
-    private fun requestRoute(from: LatLon, place: Place, reroute: Boolean) {
+    /** From where the walker is now, not from the last known place or from where the search began. */
+    private fun requestRoute(place: Place) {
+        places.went(place)
+        withFreshLocation(oldWillDo = true) { here -> fetchRoute(here, place, reroute = false) }
+    }
+
+    private fun fetchRoute(from: LatLon, place: Place, reroute: Boolean) {
         val src = source
         if (src == null) {
             say(RoutePhrases.notSetUp(services.lang))
@@ -1051,18 +1243,28 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         }
         target = place
         if (reroute) rerouting = true
+        routeAskedAt = SystemClock.elapsedRealtime()
         network.execute {
             val result = src.route(from, place)
-            main.post { if (_binding != null) onRoute(result, place, reroute) }
+            // Stopped, or another place chosen, while it was on its way.
+            main.post { if (_binding != null && target == place) onRoute(result, place, reroute) }
         }
     }
 
     private fun onRoute(result: RouteResult, place: Place, reroute: Boolean) {
         val lang = services.lang
         rerouting = false
+        routeMissing = result == RouteResult.Failed || result == RouteResult.TooManyRequests
+        // Asked again by beacon and still no network: that was said the first time.
+        if (reroute && navigator == null && result !is RouteResult.Ok) {
+            if (result == RouteResult.TooManyRequests) gate.tooManyRequests(SystemClock.elapsedRealtime())
+            return
+        }
         when (result) {
             is RouteResult.Ok -> {
-                navigator = Navigator(result.route, stepM, lang)
+                val nav = Navigator(result.route, stepM, lang)
+                navigator = nav
+                onCourse.reset()
                 // A new route measures progress from its own start; the speed found so far stays.
                 pace.restart()
                 if (!reroute) {
@@ -1073,7 +1275,13 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                 status(getString(R.string.walking_status_navigating, place.name))
                 if (!reroute) {
                     say(RoutePhrases.started(place.name, result.route.totalM, lang))
-                    say(RoutePhrases.attribution(lang))
+                    if (!goSettings.creditSaid) {
+                        goSettings.creditSaid = true
+                        say(RoutePhrases.attribution(lang))
+                    }
+                } else {
+                    val here = location.last ?: result.route.line.first()
+                    queueNavigation(RoutePhrases.newRoute(RoutePhrases.next(nav.peek(here), place.name, lang), lang))
                 }
             }
             RouteResult.NoRoute -> {
@@ -1097,6 +1305,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         target = place
         beaconApproach = GoApproach()
         beaconStartM = null
+        onCourse.reset()
         pace.restart()
         if (!progress.started) progress.start(SystemClock.elapsedRealtime())
         if (!direction.started) direction.start(SystemClock.elapsedRealtime())
@@ -1114,7 +1323,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         if (offer != null) (activity as? MainActivity)?.dropWords()
         offer = null
         pendingNav = null
-        onFirstFix = null
+        routeMissing = false
+        stopWaiting()
         location.stop()
         status(getString(R.string.walking_subtitle))
         if (goMode) showGoSearch()
@@ -1144,6 +1354,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         (context.getSystemService(Context.SENSOR_SERVICE) as SensorManager).getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
 
     private companion object {
+        const val STATE_GO = "go"
+        const val STATE_TARGET = "go_target"
         const val BUZZ_EVERY_MS = 1_000L
         const val REPORT_STALE_MS = 1_000L
         const val MAX_CANDIDATES = 3
@@ -1158,6 +1370,16 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         const val WATCHDOG_EVERY_MS = 1_000L
         const val GO_TICK_MS = 200L
         const val DIRECTION_EVERY_MS = 10_000L
+
+        /** Without a fix this long: say what to do, so many times. */
+        const val NO_FIX_MS = 20_000L
+        const val NO_FIX_TIMES = 3
+
+        /** A route that failed for want of a network is asked for again this often. */
+        const val ASK_AGAIN_MS = 60_000L
+
+        /** A place saved from a worse fix than this is said to be rough. */
+        const val ROUGH_M = 30f
         const val TAG = "Nungil"
 
         /** "Where am I" names a saved place or the destination this near (spec §6). */

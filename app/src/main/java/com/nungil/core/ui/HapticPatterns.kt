@@ -18,6 +18,9 @@ object HapticPatterns {
         Buzz.OBSTACLE to Wave(longArrayOf(0, 80, 60, 80, 60, 80), intArrayOf(0, 255, 0, 255, 0, 255)),
         Buzz.DONE to Wave(longArrayOf(0, 30, 50, 50, 50, 70), intArrayOf(0, 100, 0, 170, 0, 255)),
         Buzz.ERROR to Wave(longArrayOf(0, 300), intArrayOf(0, 255)),
+        // Counted, not felt for length: one is left, two is right.
+        Buzz.TURN_LEFT to Wave(longArrayOf(0, 250), intArrayOf(0, 255)),
+        Buzz.TURN_RIGHT to Wave(longArrayOf(0, 130, 130, 130), intArrayOf(0, 255, 0, 255)),
     )
 
     fun timings(kind: Buzz): LongArray = waves.getValue(kind).timings.copyOf()

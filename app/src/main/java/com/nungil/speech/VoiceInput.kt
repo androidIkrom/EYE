@@ -311,8 +311,9 @@ class VoiceInput(
             onError(SpeechRecognizer.ERROR_NO_MATCH)
             return
         }
-        // The app heard only itself: carry on as if it were silence.
-        if (!holding && VoiceBargeIn.isEcho(text, appSaying())) {
+        // The app heard only itself: carry on as if it were silence. Any guess shows it: the Uzbek command dictionary
+        // may find a command in the app's own sentence.
+        if (!holding && (guesses + text).any { VoiceBargeIn.isEcho(it, appSaying()) }) {
             onError(SpeechRecognizer.ERROR_NO_MATCH)
             return
         }

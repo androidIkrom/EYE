@@ -16,6 +16,7 @@ class GoQuestionTest {
         assertEquals(List(3) { GoQuestion.WHERE_AM_I }, q("Where am I?", "what street is this", "my location"))
         assertEquals(List(4) { GoQuestion.QUIET }, q("quiet updates", "fewer updates", "updates off", "stop updates"))
         assertEquals(List(2) { GoQuestion.UPDATES_ON }, q("updates on", "more updates"))
+        assertEquals(List(3) { GoQuestion.OVERVIEW }, q("Read the whole route", "route overview", "all turns"))
         assertEquals(GoQuestion.HOW_FAR, GoQuestion.of("please, how far"))
         // Asked on the phone and not understood (the logs).
         assertEquals(
@@ -31,6 +32,7 @@ class GoQuestionTest {
         assertEquals(List(3) { GoQuestion.REPEAT }, q("다시", "반복", "뭐라고"))
         assertEquals(List(2) { GoQuestion.WHICH_WAY }, q("어느 쪽", "어디로 가"))
         assertEquals(List(3) { GoQuestion.WHERE_AM_I }, q("여기 어디야", "지금 어디야", "현재 위치"))
+        assertEquals(List(2) { GoQuestion.OVERVIEW }, q("전체 경로", "경로 알려 줘"))
         assertEquals(List(2) { GoQuestion.QUIET }, q("안내 조용히", "업데이트 꺼"))
         assertEquals(List(2) { GoQuestion.UPDATES_ON }, q("업데이트 켜", "안내 다시 켜"))
     }

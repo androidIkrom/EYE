@@ -27,6 +27,16 @@ object VoicePick {
 
     const val RHVOICE = "com.github.olga_yakovleva.rhvoice.android"
 
+    /** The Uzbek voice the user liked best. RHVoice has others, and any of them will do when this one is missing. */
+    private const val UZBEK_VOICE = "dilnavoz"
+
+    /** Dilnavoz sounds hurried and thin at her own pace: a little slower and lower is nearer to a person. */
+    const val UZBEK_RATE = 0.93f
+    const val UZBEK_PITCH = 0.94f
+
+    /** Which of the engine's Uzbek voices to speak with, or null to leave the choice to the engine. */
+    fun uzbekVoice(names: List<String>): String? = names.firstOrNull { it.contains(UZBEK_VOICE, ignoreCase = true) }
+
     fun support(result: Int): LangSupport = when {
         result >= LANG_AVAILABLE -> LangSupport.AVAILABLE
         result == LANG_MISSING_DATA -> LangSupport.MISSING_DATA

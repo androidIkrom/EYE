@@ -18,6 +18,7 @@ class ScreenGuideTest {
         assertEquals("Look around, button", ScreenGuide.describeControl("Look around", ControlKind.BUTTON, null, true, Lang.EN))
         assertEquals("High contrast, switch, on", ScreenGuide.describeControl("High contrast", ControlKind.SWITCH, true, true, Lang.EN))
         assertEquals("고대비 화면, 스위치, 꺼짐", ScreenGuide.describeControl("고대비 화면", ControlKind.SWITCH, false, true, Lang.KO))
+        assertEquals("Today is Saturday, button", ScreenGuide.describeControl("Today is Saturday.", ControlKind.BUTTON, null, true, Lang.EN))
         assertEquals("GPU, button, selected", ScreenGuide.describeControl("GPU", ControlKind.BUTTON, true, true, Lang.EN))
         assertEquals("Start, button, unavailable", ScreenGuide.describeControl("Start", ControlKind.BUTTON, null, false, Lang.EN))
         assertEquals("시작, 버튼, 사용할 수 없음", ScreenGuide.describeControl("시작", ControlKind.BUTTON, null, false, Lang.KO))

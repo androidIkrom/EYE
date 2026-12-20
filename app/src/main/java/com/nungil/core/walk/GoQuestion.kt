@@ -6,7 +6,7 @@ package com.nungil.core.walk
  * word after "please", "ok" and "hey"; Korean without its spaces, because the recognizer spaces it its own way.
  */
 enum class GoQuestion {
-    HOW_FAR, NEXT, REPEAT, WHICH_WAY, WHERE_AM_I, QUIET, UPDATES_ON;
+    HOW_FAR, NEXT, REPEAT, WHICH_WAY, WHERE_AM_I, OVERVIEW, QUIET, UPDATES_ON;
 
     companion object {
         private val FILLERS = setOf("please", "ok", "okay", "hey")
@@ -30,6 +30,7 @@ enum class GoQuestion {
                 "where should i go", "where should i go now", "where to go", "where now", "direction",
             ),
             WHERE_AM_I to setOf("where am i", "where are we", "what street is this", "what street am i on", "which street is this", "my location", "current location"),
+            OVERVIEW to setOf("whole route", "the whole route", "read the route", "read the whole route", "route overview", "describe the route", "all turns", "list the turns"),
             QUIET to setOf("quiet updates", "fewer updates", "less updates", "updates off", "stop updates", "no updates", "turn off updates"),
             UPDATES_ON to setOf("updates on", "more updates", "turn on updates", "start updates"),
         )
@@ -45,6 +46,7 @@ enum class GoQuestion {
             REPEAT to setOf("다시", "반복", "뭐라고", "뭐라고요", "다시말해", "다시말해줘", "다시한번"),
             WHICH_WAY to setOf("어느쪽", "어느쪽이야", "어느쪽으로", "어디로가", "어디로가요", "어디로가야해", "방향"),
             WHERE_AM_I to setOf("여기어디", "여기어디야", "여기가어디야", "지금어디", "지금어디야", "현재위치", "내위치"),
+            OVERVIEW to setOf("전체경로", "전체경로알려줘", "경로알려줘", "경로전체", "경로읽어줘"),
             QUIET to setOf("안내조용히", "업데이트꺼", "업데이트꺼줘"),
             UPDATES_ON to setOf("업데이트켜", "업데이트켜줘", "안내켜", "안내다시켜"),
         )

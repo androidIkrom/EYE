@@ -15,6 +15,7 @@ import android.speech.RecognitionListener
 import android.speech.SpeechRecognizer
 import android.util.Log
 import com.nungil.core.ui.RecognizerPolicy
+import com.nungil.core.voice.UzGrammar
 import com.nungil.core.voice.VoskResult
 import org.vosk.LibVosk
 import org.vosk.LogLevel
@@ -51,6 +52,9 @@ interface PcmSource : Closeable {
  * Uzbek speech recognition on the phone, offline (Vosk): Android's recognizer has no offline Uzbek. It tells the
  * listener the same things Android's does, so [VoiceInput] works the same with both: words while they are said, then
  * the guesses for the phrase, or a timeout after a long silence. One session at a time, on its own thread.
+ *
+ * Two recognizers hear the same sound: one writes down anything (names, places), the other only looks for the app's
+ * commands (UzGrammar), which it finds far more often. It costs about an eighth of the first.
  */
 class UzbekRecognizer(
     context: Context,
@@ -65,6 +69,9 @@ class UzbekRecognizer(
     @Volatile
     private var session = 0
 
+    /** Listens for commands only; made once, on the worker. */
+    private var commands: Recognizer? = null
+
     override val beeps = false
 
     override fun startListening(intent: Intent) {
@@ -78,6 +85,10 @@ class UzbekRecognizer(
 
     override fun destroy() {
         session++
+        worker.execute {
+            commands?.close()
+            commands = null
+        }
         worker.shutdown()
     }
 
@@ -96,7 +107,9 @@ class UzbekRecognizer(
         try {
             Recognizer(model, SAMPLE_RATE.toFloat()).use { recognizer ->
                 recognizer.setMaxAlternatives(RecognizerPolicy.MAX_GUESSES)
-                openSource().use { listen(id, recognizer, it) }
+                val dictionary = commands ?: Recognizer(model, SAMPLE_RATE.toFloat(), UzGrammar.json()).also { commands = it }
+                dictionary.reset()
+                openSource().use { listen(id, recognizer, dictionary, it) }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Uzbek recognition stopped", e)
@@ -104,26 +117,30 @@ class UzbekRecognizer(
         }
     }
 
-    private fun listen(id: Int, recognizer: Recognizer, source: PcmSource) {
+    private fun listen(id: Int, recognizer: Recognizer, dictionary: Recognizer, source: PcmSource) {
         val buffer = ShortArray(SAMPLE_RATE / BUFFERS_PER_SECOND)
         var words = ""
         var began = false
+        // The commands' recognizer may end a phrase before the other does: its pieces are put together.
+        val found = ArrayList<String>()
         var quietSince = SystemClock.elapsedRealtime()
         tell(id) { onReadyForSpeech(null) }
         while (id == session) {
             val n = source.read(buffer)
             if (n <= 0) {
                 val guesses = VoskResult.guesses(recognizer.finalResult)
-                if (guesses.isEmpty()) tell(id) { onError(SpeechRecognizer.ERROR_AUDIO) } else finish(id, guesses)
+                if (guesses.isEmpty()) tell(id) { onError(SpeechRecognizer.ERROR_AUDIO) } else finish(id, guesses, found, dictionary)
                 return
             }
+            if (dictionary.acceptWaveForm(buffer, n)) found += VoskResult.heard(dictionary.result)
             if (recognizer.acceptWaveForm(buffer, n)) {
                 val guesses = VoskResult.guesses(recognizer.result)
                 if (guesses.isNotEmpty()) {
-                    finish(id, guesses)
+                    finish(id, guesses, found, dictionary)
                     return
                 }
                 words = ""
+                found.clear()
             } else {
                 val partial = VoskResult.partial(recognizer.partialResult)
                 if (partial.isNotEmpty() && partial != words) {
@@ -142,9 +159,14 @@ class UzbekRecognizer(
         }
     }
 
-    private fun finish(id: Int, guesses: List<String>) = tell(id) {
-        onEndOfSpeech()
-        onResults(results(guesses))
+    private fun finish(id: Int, free: List<String>, found: List<String>, dictionary: Recognizer) {
+        val heard = (found + VoskResult.heard(dictionary.finalResult)).filter { it.isNotEmpty() }.joinToString(" ")
+        val guesses = UzGrammar.guesses(free, heard)
+        if (guesses != free) Log.i(TAG, "Commands found: \"$heard\" beside \"${free.first()}\"")
+        tell(id) {
+            onEndOfSpeech()
+            onResults(results(guesses))
+        }
     }
 
     private fun results(guesses: List<String>) =

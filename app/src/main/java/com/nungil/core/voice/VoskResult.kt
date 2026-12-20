@@ -15,5 +15,8 @@ object VoskResult {
     /** The words of `{"partial": "jonli"}`, or "". */
     fun partial(json: String): String = runCatching { clean(JSONObject(json).optString("partial")) }.getOrDefault("")
 
+    /** The words of `{"text": "…"}` as they are, "[unk]" too: with it, the sound was more than a command. */
+    fun heard(json: String): String = runCatching { JSONObject(json).optString("text").trim() }.getOrDefault("")
+
     private fun clean(text: String): String = text.replace("[unk]", " ").replace("<unk>", " ").trim().replace(Regex("\\s+"), " ")
 }

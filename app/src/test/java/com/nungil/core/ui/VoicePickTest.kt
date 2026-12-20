@@ -39,6 +39,12 @@ class VoicePickTest {
         assertEquals(Lang.EN, VoicePick.choose(Lang.EN, LangSupport.NOT_SUPPORTED).speak)
     }
 
+    @Test fun dilnavozSpeaksUzbekWhenInstalled() {
+        assertEquals("Dilnavoz", VoicePick.uzbekVoice(listOf("Islom", "Dilnavoz", "Sevinch")))
+        assertNull(VoicePick.uzbekVoice(listOf("Sevinch")))
+        assertNull(VoicePick.uzbekVoice(emptyList()))
+    }
+
     @Test fun uzbekSpeaksThroughRhVoiceAndFallsBackToEnglishWithAWord() {
         assertEquals(VoicePick.RHVOICE, VoicePick.engine(Lang.UZ))
         assertEquals(null, VoicePick.engine(Lang.EN))

@@ -96,7 +96,7 @@ class RouteTest {
         assertNull(n.update(0, at(70.0, 0.0)))
         assertEquals(Announcement.Prepare("In 25 metres, turn left onto Main Street."), n.update(1_000, at(76.0, 0.0)))
         assertNull(n.update(2_000, at(80.0, 0.0)))
-        assertEquals(Announcement.Turn("Turn left now."), n.update(3_000, at(96.0, 0.0)))
+        assertEquals(Announcement.Turn("Turn left now.", Side.LEFT), n.update(3_000, at(96.0, 0.0)))
         assertNull(n.update(4_000, at(98.0, 0.0)))
     }
 
@@ -418,5 +418,55 @@ class RouteTest {
         assertEquals(3, Navigator.OFF_ROUTE_FIXES)
         assertEquals(30_000L, RerouteGate.COOLDOWN_MS)
         assertEquals(10_000L, Navigator.REPEAT_MS)
+    }
+
+    // ---- the whole route, street names, the side of a turn ------------------------------------------
+    @Test fun theTurnsStillAhead() {
+        val nav = Navigator(route(), null, Lang.EN)
+        assertEquals(listOf(0 to 80, 1 to 100), nav.upcoming(at(20.0, 0.0)).map { (s, m) -> s.type to Math.round(m) })
+        assertEquals(listOf(1 to 50), nav.upcoming(at(100.0, 50.0)).map { (s, m) -> s.type to Math.round(m) })
+        assertEquals(0, nav.upcoming(at(150.0, 100.0)).size)
+    }
+
+    @Test fun theWholeRouteIsSaid() {
+        val nav = Navigator(route(), null, Lang.EN)
+        assertEquals(
+            "300 metres left, about 5 minutes. 2 turns. In 100 metres, turn left onto Main Street. In 100 metres, turn right onto Park Road. Then home in 100 metres.",
+            RoutePhrases.overview(nav.upcoming(at(0.0, 0.0)), "home", 300f, 300f, Lang.EN),
+        )
+        assertEquals(
+            "100 metr qoldi, taxminan 2 daqiqa. Burilish yo‘q. So‘ng 100 metrdan keyin uy.",
+            RoutePhrases.overview(emptyList(), "uy", 100f, 100f, Lang.UZ),
+        )
+    }
+
+    @Test fun aLongRouteIsCutShort() {
+        val turns = List(9) { RouteStep("", 1, 0f, o, 1) to 50f }
+        val said = RoutePhrases.overview(turns, "uy", 500f, 500f, Lang.UZ)
+        assertEquals(RoutePhrases.MAX_TURNS_SAID, Regex("o‘ngga buriling").findAll(said).count())
+        assertTrue(said, said.endsWith("Va yana 3 ta burilish."))
+    }
+
+    @Test fun uzbekTurnsNameTheStreet() {
+        val named = RouteStep("Turn left onto Amir Temur", 0, 0f, o, 1, "Amir Temur shoh ko‘chasi")
+        assertEquals("25 metrdan keyin chapga buriling, Amir Temur shoh ko‘chasi.", RoutePhrases.prepare(named, 25f, null, Lang.UZ))
+        assertEquals("Chapga buriling, Amir Temur shoh ko‘chasi", RoutePhrases.display(named, Lang.UZ))
+        assertEquals("Hozir chapga buriling.", RoutePhrases.turn(named, Lang.UZ))
+        // The Uzbek voice cannot read these letters.
+        assertEquals("Chapga buriling", RoutePhrases.display(named.copy(street = "улица Навои"), Lang.UZ))
+        assertEquals("Sejong-daero", OrsJson.parseRoute(sample, Place("home", LatLon(37.501, 127.002)))!!.steps[1].street)
+        assertEquals("", OrsJson.parseRoute(sample, Place("home", LatLon(37.501, 127.002)))!!.steps[2].street)
+    }
+
+    @Test fun aTurnHasASideToFeel() {
+        val nav = Navigator(route(), null, Lang.EN)
+        assertEquals(Side.LEFT, (nav.update(0, at(97.0, 0.0)) as Announcement.Turn).side)
+        assertEquals(Side.RIGHT, (nav.update(20_000, at(100.0, 97.0)) as Announcement.Turn).side)
+        assertNull(GoMath.turnSide(6))
+    }
+
+    @Test fun timeLeftAndArrival() {
+        assertEquals("About 6 minutes · arriving 14:05", RoutePhrases.arrival(360f, 14, 5, Lang.EN))
+        assertEquals("Taxminan 6 daqiqa · 9:35 da yetasiz", RoutePhrases.arrival(360f, 9, 35, Lang.UZ))
     }
 }

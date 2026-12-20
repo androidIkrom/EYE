@@ -39,7 +39,8 @@ object ScreenGuide {
 
     fun describeControl(label: String, kind: ControlKind, checked: Boolean?, enabled: Boolean, lang: Lang): String {
         val ko = lang == Lang.KO
-        val parts = mutableListOf(label)
+        // "Saturday., button" makes the voice stop dead between the two marks.
+        val parts = mutableListOf(label.trimEnd('.', ' '))
         when (kind) {
             ControlKind.BUTTON -> parts += lang.pick("button", "버튼", "tugma")
             ControlKind.SWITCH -> parts += lang.pick("switch", "스위치", "almashtirgich")

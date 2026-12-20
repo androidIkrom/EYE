@@ -15,12 +15,16 @@ import kotlin.math.abs
 object UzCommands {
     /** The English command for [text], or [text] itself when it is none (a name, a place, another language). */
     fun english(text: String): String {
-        val wake = WAKE.find(text) ?: return command(text) ?: text
-        val rest = text.substring(wake.range.last + 1).trim()
-        return if (rest.isEmpty()) "nigoh" else "nigoh " + (command(rest) ?: rest)
+        val wake = WAKE.find(text)
+        if (wake != null) {
+            val rest = text.substring(wake.range.last + 1).trim()
+            return if (rest.isEmpty()) "eye" else "eye " + (command(rest) ?: rest)
+        }
+        val afterSound = FAINT_WAKE.find(text)?.let { command(text.substring(it.range.last + 1)) }
+        return if (afterSound != null) "eye $afterSound" else command(text) ?: text
     }
 
-    /** [text] as it was said, without "Nigoh" in front. */
+    /** [text] as it was said, without "Eye" in front. */
     fun withoutWakeWord(text: String): String = text.replace(WAKE, "").trim()
 
     /** "Chorsuga" and "Do‘stlikka" as the places' own names; none when [place] has no ending of direction. */
@@ -29,11 +33,15 @@ object UzCommands {
 
     private const val MIN_PLACE = 3
 
-    private val WAKE = Regex("""^\s*(nigohim|nigoh)\b[\s,.!?]*""", RegexOption.IGNORE_CASE)
+    /** "Eye" as the Uzbek recognizer writes it: mostly "ay", said quickly "ayt" (measured with three voices). */
+    private val WAKE = Regex("""^\s*(eye|ay|ayt|ai)(?![\p{L}\p{N}'`‘’ʻʼ])[\s,.!?]*""", RegexOption.IGNORE_CASE)
+
+    /** What else it makes of "Eye" before a command. Alone these are any sound, so they count only with a command after. */
+    private val FAINT_WAKE = Regex("""^\s*(a|ayn)[\s,.!?]+""", RegexOption.IGNORE_CASE)
 
     /** A word as [said] (an apostrophe is part of a name: "Do‘stlik") and [bare], as it is compared. */
     private class Word(val said: String) {
-        val bare: String = said.lowercase().filter { it.isLetterOrDigit() && it !in MODIFIERS }.replace('x', 'h')
+        val bare: String = said.lowercase().filter { it.isLetterOrDigit() && it !in MODIFIERS }.replace('x', 'h').replace("qaer", "qayer")
     }
 
     /** Apostrophes that count as letters in Unicode (ʻ ʼ ʹ). */
@@ -48,119 +56,28 @@ object UzCommands {
         val w = all.filterNot { it.bare in POLITE }.ifEmpty { all }
         if (w.isEmpty()) return null
         val b = w.map { it.bare }
-        return whole(b) ?: bus(b) ?: nearest(b) ?: payload(w, b) ?: loose(b)
+        val rest = b.dropWhile { it in LEADS }.takeIf { it.isNotEmpty() && it.size < b.size }
+        return whole(all.map { it.bare }) ?: whole(b) ?: rest?.let { whole(it) } ?: bus(b) ?: nearest(b) ?: payload(w, b) ?: loose(b)
+            ?: rest?.let { loose(it) }
     }
 
     /** The recognizer sets an ending apart as a word of its own: "saqlangan lar", "bekati ga", "kalit im". None is a word. */
     private val LOOSE_ENDING = Regex("""(?<=\p{L}{2})\s+(lar|larni|larim|ga|ni|dan|ning|im|imni|m)(?=\s|$)""")
 
-    private val POLITE = setOf("iltimos", "marhamat", "menga", "aytib", "bering", "ber", "aytchi")
+    private val POLITE = setOf("iltimos", "marhamat", "menga", "aytib", "bering", "ber", "aytchi", "berchi", "bervor")
+
+    /** Said before a command and not part of it: "qani, atrofga qara", "endi orqaga qayt". Some commands begin with one. */
+    private val LEADS = setOf("qani", "endi", "hozir", "hosh", "keling", "kel", "bir", "tez")
 
     // Whole phrases --------------------------------------------------------------------------------------
 
-    private val STOP = setOf("tohta", "tohtat", "tohtang", "bas", "yetar", "jim", "stop")
+    private val STOP = UzPhrases.STOP.map { bare(it) }.toSet()
 
     /** Without apostrophes, "x" as "h". */
-    private val WHOLE: Map<String, String> = buildMap {
-        fun of(english: String, vararg uzbek: String) = uzbek.forEach { put(it, english) }
-        // Answers.
-        of("yes", "ha", "ha ha", "albatta", "mayli", "hop", "hop boladi", "boladi", "togri", "ketdik", "ha shu", "shu", "ha kerak", "kerak", "ha boshla")
-        of("no", "yoq", "yoq yoq", "kerak emas", "kerakmas", "yoq kerak emas", "yoq rahmat", "notogri", "bu emas", "yoq bu emas", "shu emas")
-        of("next", "keyingisi", "keyingi", "boshqasi", "boshqa", "boshqa joy", "keyingi joy")
-        of("the first one", "birinchisi", "birinchi", "bir", "bir raqam")
-        of("the second one", "ikkinchisi", "ikkinchi", "ikki", "ikki raqam")
-        of("the third one", "uchinchisi", "uchinchi", "uch", "uch raqam")
-        of("options", "variantlar", "royhat", "hammasini ayt", "qanday variantlar bor")
-        of("replace", "almashtir", "almashtirish", "ornini almashtir", "qayta organ")
-        of("skip", "otkazib yubor", "otkaz", "oqima")
-        of("another text", "boshqa matn", "boshqa yozuv", "boshqa matnni oqi")
-        // Going.
-        of(
-            "how far", "qancha qoldi", "yana qancha qoldi", "qancha yol qoldi", "necha metr qoldi", "necha daqiqa qoldi",
-            "qachon yetib boraman", "qachon yetamiz", "uzoqmi", "masofa", "qancha vaqt qoldi",
-        )
-        of("what's next", "keyin nima", "keyingi burilish", "keyin qayerga", "keyingi qadam", "endi nima")
-        of("which way", "qayerga yuray", "qaysi tomonga", "qaysi tomonga yuray", "qayoqqa yuray", "qayerga yurish kerak", "yonalish", "qayoqqa")
-        of("where am i", "men qayerdaman", "qayerdaman", "bu qaysi kocha", "qaysi kochadaman", "joylashuvim", "hozir qayerdaman")
-        of("quiet updates", "habarlarni ochir", "kamroq gapir", "habarlar kerak emas")
-        of("updates on", "habarlarni yoq", "habarlarni yoqing")
-        of("go mode", "navigatsiya", "yol korsat", "yol korsatish", "qayerga boramiz", "biror joyga bor", "bir joyga bor", "joy qidir")
-        of("save this place", "shu joyni saqla", "bu joyni saqla", "joyni saqla", "buni saqla", "shu yerni saqla", "bu yerni saqla")
-        of("go to uy", "uyga", "uyimga", "uyga qaytamiz", "uyga qaytaylik")
-        // The time, the date, the weather.
-        of(
-            "what time is it", "soat necha", "soat nechi", "soat nechchi", "hozir soat necha", "soat necha boldi", "vaqt necha",
-            "soatni ayt", "vaqt",
-        )
-        of(
-            "what is the date", "bugun qaysi kun", "bugun nima kun", "qaysi kun", "bugun nechanchi", "bugun sana nechchi", "sana",
-            "bugungi sana", "bugun qanaqa kun", "bugun nechanchi sana",
-        )
-        of(
-            "weather", "ob havo", "ob havo qanday", "havo qanday", "bugun havo qanday", "ob havoni ayt", "ob havo malumoti", "harorat",
-            "yomgir yogadimi",
-        )
-        // Screens.
-        of(
-            "look around", "atrofga qara", "atrofiga qara", "atrofimga qara", "atrofga", "atrofni skanerla", "atrofni korsat",
-            "atrofda nima bor", "atrofimda nima bor", "toliq skaner", "skaner", "skanerla", "skan", "atrofni ayt",
-        )
-        of("live scan", "jonli skaner", "jonli", "jonli skan", "jonli korsat", "jonli rejim")
-        of("walk mode", "yurish rejimi", "yurish", "yuramiz", "piyoda", "piyoda rejimi", "yurish rejimini och", "tosiqlar")
-        of("scan menu", "skaner menyusi")
-        of("saved", "saqlanganlar", "saqlanganlarni och", "saqlangan", "royhatim", "mening royhatim")
-        of("saved people", "saqlangan odamlar", "odamlar", "odamlarni korsat")
-        of("saved objects", "saqlangan narsalar", "narsalar", "narsalarim", "buyumlar")
-        of("saved cars", "saqlangan mashinalar", "mashinalar")
-        of("settings", "sozlamalar", "sozlamalarni och", "sozlama", "sozlash")
-        of("history", "tarih", "tarihni och", "tarihni korsat", "ohirgi skanerlar")
-        // Not "home": on "Where to?" that is the user's own home.
-        of("home screen", "bosh sahifa", "bosh sahifaga", "bosh ekran", "bosh menyu", "asosiy ekran", "asosiy sahifa", "menyu")
-        of("read text", "matnni oqi", "matn oqi", "yozuvni oqi", "matn", "oqish", "matn oqish", "kodni oqi")
-        of("read", "oqi", "oqing", "ha oqi", "oqib", "eshittir")
-        of("find", "top", "topish", "qidir", "qidirish", "qidiruv", "biror narsani top", "narsa top", "biror narsa top")
-        // Questions.
-        of("who is this", "bu kim", "kim bu", "oldimda kim bor", "oldimda kim", "u kim", "bu odam kim")
-        of("what is this", "bu nima", "nima bu", "oldimda nima bor", "oldimda nima", "nima koryapsan", "qolimda nima bor", "qolimdagi nima")
-        of(
-            "help", "yordam", "nima deyish mumkin", "nima qila olasan", "nima deyin", "buyruqlar", "qanday ishlatiladi",
-            "bu qaysi ekran",
-        )
-        of(
-            "which bus is this", "bu qaysi avtobus", "qaysi avtobus", "qaysi avtobus keldi", "qaysi avtobus kelyapti", "avtobus raqami",
-            "avtobus raqamini oqi", "avtobus raqamini ayt", "bu nechanchi avtobus", "nechanchi avtobus",
-        )
-        // Doing.
-        of("start", "boshla", "boshlash", "davom et", "davom ettir", "boshlang", "davom")
-        of("repeat", "takrorla", "qayta ayt", "yana ayt", "nima deding", "qaytar", "eshitmadim", "yana bir marta", "takrorlang")
-        of("back", "orqaga", "orqaga qayt", "qayt", "ortga", "ortga qayt", "chiqish", "chiq", "yop")
-        of("delete", "ochir", "ochirib tashla", "ochirish", "olib tashla", "ha ochir", "yana ochir")
-        of("pause", "tohtatib tur", "pauza")
-        of("switch camera", "kamerani almashtir", "kamerani ozgartir", "boshqa kamera", "kamera")
-        of("front camera", "old kamera", "oldi kamera", "oldingi kamera", "selfi", "ol kamera", "ov kamera")
-        of("back camera", "orqa kamera", "orqadagi kamera")
-        of("stop navigation", "yolni tohtat", "navigatsiyani tohtat", "yol korsatishni tohtat", "borishni bekor qil", "bekor qil")
-        of("stop listening", "mikrofonni ochir", "tinglama", "tinglashni tohtat", "ovozli buyruqlarni ochir", "ovozni ochir", "eshitma")
-        // Settings.
-        of("uzbek", "ozbekcha", "ozbek tili", "ozbek tilida gapir", "ozbekcha gapir", "til ozbekcha")
-        of("english", "inglizcha", "ingliz tili", "ingliz tilida gapir", "inglizcha gapir", "til inglizcha")
-        of("korean", "koreyscha", "koreys tili", "koreyscha gapir")
-        of("learner mode on", "organish rejimi", "organish rejimini yoq")
-        of("learner mode off", "organish rejimini ochir")
-        of("clock directions on", "soat yonalishi", "soat yonalishini yoq", "yonalishni soatda ayt", "soat boyicha ayt")
-        of("clock directions off", "soat yonalishini ochir", "yonalishni soz bilan ayt", "soz bilan ayt")
-        of("high contrast on", "yuqori kontrast", "yuqori kontrastni yoq", "kontrastni yoq")
-        of("high contrast off", "yuqori kontrastni ochir", "kontrastni ochir")
-        of("colours on", "ranglarni ayt", "ranglarni yoq", "rangini ayt")
-        of("colours off", "ranglarni aytma", "ranglarni ochir")
-        of("speak results on", "natijalarni ayt", "natijalarni yoq")
-        of("speak results off", "natijalarni aytma", "natijalarni ochir")
-        of("model accurate", "aniq model", "modelni aniq qil")
-        of("model fast", "tez model", "modelni tez qil")
-        of("model light", "yengil model")
-        of("more sure", "aniqroq ayt", "ishonchliroq", "ishonchni oshir", "kamroq ayt")
-        of("less sure", "koproq ayt", "ishonchni kamaytir")
-    }
+    private val WHOLE: Map<String, String> = UzPhrases.ALL.mapKeys { (phrase, _) -> bare(phrase) }
+
+    /** [phrase] as [Word]s are compared. */
+    private fun bare(phrase: String): String = phrase.split(' ').joinToString(" ") { Word(it).bare }
 
     /** The whole phrases and what they mean, for the tests. */
     internal fun phrases(): Map<String, String> = WHOLE
@@ -168,8 +85,20 @@ object UzCommands {
     private fun whole(b: List<String>): String? {
         // "To‘xta to‘xta to‘xta" stays three stops: that many are meant (SpeechStop).
         if (b.all { it in STOP }) return b.joinToString(" ") { "stop" }
-        return WHOLE[b.joinToString(" ")]
+        val said = b.joinToString(" ")
+        if (said in STOP) return "stop"
+        return WHOLE[said] ?: plain(b.last()).firstNotNullOfOrNull { verb ->
+            val phrase = (b.dropLast(1) + verb).joinToString(" ")
+            // "Yoqing" is "switch it on": alone and without its ending it would be "yo‘q".
+            if (b.size > 1 || verb.length > 3) WHOLE[phrase] ?: "stop".takeIf { phrase in STOP } else null
+        }
     }
+
+    /** A polite or coaxing verb as the plain one: "qarang", "qaragin" and "qarachi" as "qara", "oching" as "och". */
+    private fun plain(verb: String): List<String> =
+        POLITE_ENDINGS.filter { verb.endsWith(it) && verb.length - it.length >= 2 }.map { verb.dropLast(it.length) }
+
+    private val POLITE_ENDINGS = listOf("ingizchi", "ngizchi", "ingchi", "ngchi", "ingiz", "ngiz", "ing", "ng", "gin", "chi")
 
     /**
      * One letter off in a phrase of [LOOSE_MIN] letters, two in one of [LOOSE_LONG]: the recognizer's other ending.
@@ -319,6 +248,7 @@ object UzCommands {
     }
 
     private val TO = Regex("(?:ga|ka|qa)$", RegexOption.IGNORE_CASE)
+    private val WHERE_TO = setOf("qayer", "qayoq", "qaysi tomon", "qaysi taraf")
     private val HOME = setOf("uy", "uyim", "uyimiz")
     private val SCREENS = setOf("settings", "history", "home screen", "saved", "saved people", "saved objects", "saved cars", "live scan", "walk mode", "scan menu")
 
@@ -330,6 +260,8 @@ object UzCommands {
         if (to < 0) return null
         val place = w.subList(0, to).dropWhile { it.bare == "meni" || it.bare == "bizni" } + Word(w[to].said.replace(TO, ""))
         val bare = place.joinToString(" ") { it.bare }
+        // "Qayerga boray" asks the way.
+        if (bare in WHERE_TO) return null
         WHOLE[bare]?.let { screen -> if (screen in SCREENS) return screen }
         return "go to " + if (bare in HOME) "uy" else place.joinToString(" ") { it.said }
     }
@@ -354,7 +286,7 @@ object UzCommands {
     private const val LOOSE_MIN = 7
     private const val LOOSE_LONG = 12
 
-    private fun distance(a: String, b: String): Int {
+    internal fun distance(a: String, b: String): Int {
         var row = IntArray(b.length + 1) { it }
         for (i in 1..a.length) {
             val next = IntArray(b.length + 1)

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Owner I. Prefixes owned by I: app_, nav_title_, home_, hub_, settings_, history_, onboarding_, voice_, help_, ng_. -->
 <resources>
-    <string name="app_name">Nungil</string>
+    <string name="app_name">Eye</string>
 
-    <string name="nav_title_home">Nungil</string>
+    <string name="nav_title_home">Eye</string>
     <string name="nav_title_onboarding">Xush kelibsiz</string>
     <string name="nav_title_scan_hub">Skaner</string>
     <string name="nav_title_settings">Sozlamalar</string>

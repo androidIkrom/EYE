@@ -142,7 +142,7 @@ class UzbekSpeechTest {
         const val TAG = "UzSpeech"
 
         val COMMANDS = listOf(
-            "nigoh" to "nigoh", "Nigoh, to‘xta" to "nigoh stop", "Nigoh, atrofga qara" to "nigoh look around",
+            "ay" to "eye", "ay, to‘xta" to "eye stop", "ay, atrofga qara" to "eye look around",
             "to‘xta" to "stop", "ha" to "yes", "yo‘q" to "no", "keyingisi" to "next", "ikkinchisi" to "the second one",
             "jonli skaner" to "live scan", "yurish rejimi" to "walk mode", "saqlanganlar" to "saved", "sozlamalar" to "settings",
             "bosh sahifa" to "home screen", "tarix" to "history", "orqaga" to "back", "yordam" to "help", "takrorla" to "repeat",
@@ -156,7 +156,11 @@ class UzbekSpeechTest {
             "Chorsuga olib bor" to "go to Chorsu", "buni uy deb saqla" to "save this place as uy",
             "qancha qoldi" to "how far", "men qayerdaman" to "where am i", "sumkamni top" to "find sumkam",
             "kalitim qayerda" to "find kalitim", "telefonimni top" to "find telefonim", "odam qo‘shish" to "add person",
-            "mikrofonni o‘chir" to "stop listening", "o‘zbekcha" to "uzbek", "inglizcha" to "english",
+            "mikrofonni o‘chir" to "stop listening",
+            "atrofimda nimalar bor" to "look around", "oldimda kim turibdi" to "who is this", "qo‘limdagi narsa nima" to "what is this",
+            "bu yerda nima yozilgan" to "read text", "soat nechchi bo‘ldi" to "what time is it", "bekat qayerda" to "eng yaqin avtobus bekati",
+            "kamerani almashtir" to "switch camera", "old kamerani yoqing" to "front camera", "yo‘lni to‘xtat" to "stop navigation",
+            "qaysi tomonga yuray" to "which way", "ay, bosh sahifaga qayt" to "eye home screen", "hamyonimni toping" to "find hamyonim", "o‘zbekcha" to "uzbek", "inglizcha" to "english",
         )
 
         val SENTENCES = listOf(

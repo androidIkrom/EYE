@@ -35,6 +35,9 @@ enum class PlaceKind(val code: String, private val en: String, private val ko: S
 
     fun label(lang: Lang): String = lang.pick(en, ko, uz)
 
+    /** What a walker says to go to the nearest one. */
+    fun nearest(lang: Lang): String = lang.pick("nearest $en", "가까운 $ko", "eng yaqin $uz")
+
     /** After a name: "Chorsu metro bekati", "999 dorixonasi". */
     fun labelAfterName(lang: Lang): String = if (lang == Lang.UZ) uzAfterName else label(lang)
 }

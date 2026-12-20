@@ -48,6 +48,18 @@ object ScreenHelp {
                 "여기를 집으로 저장해 줘라고 하면 장소를 기억하고, 집까지 안내해 줘라고 하면 안내해 드려요. 멈추려면 멈춰라고 말해 주세요.",
             "Yurish rejimi. Telefonni ko‘krak balandligida, kamerasini oldinga qaratib ushlang. Devor, pog‘ona, zina va odamlar haqida ogohlantiraman. " + "Joyni eslab qolish uchun buni uy deb saqla deng, yo‘l ko‘rsatishim uchun meni uyga olib bor deng. To‘xtatish uchun to‘xta deng.",
         ),
+        // Walk mode while it is used to go somewhere; not a destination of its own.
+        "go" to Text(
+            "Go somewhere. Say or type a place, or press a button for home, the nearest bus stop, metro, pharmacy, clinic or hospital. " +
+                "On the way I say every turn. One long vibration is left, two are right, and a short one means the phone points along the way. " +
+                "Ask how far, which way, read the whole route, or where am I. Say stop navigation to end.",
+            "길 안내 화면이에요. 장소를 말하거나 입력하세요. 집, 가까운 버스 정류장, 지하철역, 약국, 의원, 병원 버튼도 있어요. " +
+                "가는 동안 갈림길마다 알려 드려요. 긴 진동 한 번은 왼쪽, 두 번은 오른쪽, 짧은 진동은 휴대폰이 갈 방향을 향했다는 뜻이에요. " +
+                "얼마나 남았어, 어느 쪽, 전체 경로, 여기 어디야 라고 물어보세요. 끝내려면 안내 중지라고 말해 주세요.",
+            "Navigatsiya. Joyni ayting yoki yozing, yoki uy, eng yaqin bekat, metro, dorixona, poliklinika va shifoxona tugmalaridan birini bosing. " +
+                "Yo‘lda har bir burilishni aytaman. Bitta uzun titrash chapga, ikkitasi o‘ngga, qisqa titrash esa telefon yo‘l tomonga qaraganini bildiradi. " +
+                "Qancha qoldi, qaysi tomonga, butun yo‘lni ayt yoki men qayerdaman deb so‘rang. Tugatish uchun navigatsiyani to‘xtat deng.",
+        ),
         "search" to Text(
             "Find. Say or type what to look for, for example my bag.",
             "찾기 화면이에요. 찾을 것을 말하거나 입력해 주세요. 예를 들어 가방이라고 말해 보세요.",
@@ -146,6 +158,7 @@ object ScreenHelp {
     /** Spoken words to topic keys; longer phrases are checked first. Keys may also be screen names. */
     private val words: List<Pair<String, String>> = listOf(
         "bus" to "bus", "버스" to "bus",
+        "navigatsiya" to "go", "yol korsat" to "go", "navigation" to "go", "directions" to "go", "go somewhere" to "go", "길 안내" to "go", "길안내" to "go",
         // Uzbek, without apostrophes ([topicOf]).
         "jonli skaner" to "live", "jonli" to "live", "yurish" to "walk", "atrofga qara" to "scan", "skaner" to "scan",
         "qidir" to "search", "topish" to "search", "saqlangan" to "saved", "tarix" to "history", "sozlama" to "settings",
@@ -189,8 +202,8 @@ object ScreenHelp {
 /** The twenty-second introduction spoken on first launch. */
 object OnboardingText {
     fun intro(lang: Lang): String = if (lang == Lang.UZ) {
-        "Salom, men Nungilman. Atrofingizda nima borligini faqat shu telefon yordamida, internetsiz ham aytib beraman. " +
-            "Meni uyg‘otish uchun nigoh deng, keyin nima kerakligini ayting. Tugatgach nigoh to‘xta deng. " +
+        "Salom, mening ismim Eye. Atrofingizda nima borligini faqat shu telefon yordamida, internetsiz ham aytib beraman. " +
+            "Meni uyg‘otish uchun Eye deng, keyin nima kerakligini ayting. Tugatgach Eye to‘xta deng. " +
             "Atrofga qara deng yoki bosh sahifadagi birinchi kartani bosing, keyin sekin to‘liq aylaning. " +
             "Biror narsani topish uchun sumkamni top deng va signalga ergashing. " +
             "Avtobus bekatiga borish uchun eng yaqin bekat deng. " +
@@ -204,7 +217,7 @@ object OnboardingText {
             "저장한 것이라고 말하면 사람과 물건을 알려 줄 수 있어요. " +
             "아래의 시작하기를 눌러 시작해 주세요."
     } else {
-        "Hello, I am Nungil. I tell you what is around you, using only this phone, even without internet. " +
+        "Hello, I am Eye. I tell you what is around you, using only this phone, even without internet. " +
             "Say Eye to wake me, then say what you need. Say Eye stop when you are done. " +
             "Say look around, or tap the first card on the home screen, then turn slowly in a circle. " +
             "Say find and a thing, like find my bag, and follow the beeps. " +

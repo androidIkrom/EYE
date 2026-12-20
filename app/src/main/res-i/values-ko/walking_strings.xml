@@ -6,7 +6,7 @@
     <string name="walking_status_depth">카메라로 거리를 재고 있어요.</string>
     <string name="walking_status_no_depth">이 휴대폰은 거리를 잴 수 없어요. 사람과 차, 알아보는 물건만 알려 드려요.</string>
     <string name="walking_status_paused">멈췄어요. 시작을 누르거나 “시작”이라고 말해 주세요.</string>
-    <string name="walking_status_navigating">%1$s까지 안내하고 있어요. 경로 제공 openrouteservice, 지도 데이터 OpenStreetMap 기여자.</string>
+    <string name="walking_status_navigating">%1$s. © openrouteservice, © OpenStreetMap 기여자.</string>
     <string name="walking_status_beacon">%1$s 방향으로 안내하고 있어요.</string>
     <string name="walking_camera_description">걷기 모드 카메라 화면</string>
     <string name="walking_stop">멈춤</string>
@@ -19,4 +19,24 @@
     <string name="walking_go_start">출발</string>
     <string name="walking_go_where">어디로 갈까요?</string>
     <string name="walking_go_to">%1$s까지</string>
+    <string name="walking_go_home">집</string>
+    <string name="walking_go_bus">버스 정류장</string>
+    <string name="walking_go_metro">지하철역</string>
+    <string name="walking_go_pharmacy">약국</string>
+    <string name="walking_go_clinic">의원</string>
+    <string name="walking_go_hospital">병원</string>
+    <string name="walking_go_where_am_i">여기 어디야</string>
+    <string name="walking_go_save">이 장소 저장</string>
+    <string name="walking_go_saved">저장한 장소</string>
+    <string name="walking_go_recent">최근 목적지</string>
+    <string name="walking_go_save_home">지금 위치를 집으로 저장</string>
+    <string name="walking_go_delete">삭제</string>
+    <string name="walking_go_cancel">취소</string>
+    <string name="walking_go_delete_ask">%1$s 삭제할까요?</string>
+    <string name="walking_ask_far">얼마나 남았어</string>
+    <string name="walking_ask_way">어느 쪽</string>
+    <string name="walking_ask_repeat">다시 듣기</string>
+    <string name="walking_ask_route">전체 경로</string>
+    <string name="walking_updates_on">1분 안내: 켜짐</string>
+    <string name="walking_updates_off">1분 안내: 꺼짐</string>
 </resources>

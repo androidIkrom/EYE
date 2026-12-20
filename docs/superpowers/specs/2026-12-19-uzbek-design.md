@@ -6,7 +6,8 @@ Approved in conversation on 2026-12-19: the whole app in Uzbek, beside English a
 
 - Every screen, spoken sentence and voice command in Uzbek, in today's Latin alphabet (o‘, g‘, sh, ch).
 - The app opens in Uzbek when the phone is in Uzbek; otherwise it is chosen in Settings or by voice.
-- The wake word is "Nigoh" (gaze, what "Nungil" means); "Nigoh, to‘xta" puts the app to sleep.
+- The wake word is "Eye", as in English; "Eye, to‘xta" puts the app to sleep. The Uzbek recognizer writes it "ay" or
+  "ayt", and the voice is given "ay" to say.
 - Recognition works offline with nothing to install. Speech needs the free RHVoice app and one of its Uzbek voices.
 - In Uzbekistan the place search knows Uzbek cities and districts, and "save" is no longer heard as Seoul.
 
@@ -28,6 +29,16 @@ blind user of this app both must work without the network.
   off and an ending may stand apart, as the recognizer writes them. MainActivity applies it only while the app is in Uzbek.
 - `UzbekRecognizer` gives VoiceInput the same callbacks as Android's recognizer. The model is unpacked once into the
   no-backup folder. When it cannot start, the app says so and listens in English.
+- A second Vosk recognizer hears the same sound and looks only for the app's commands (`UzGrammar`, phrases in `UzPhrases`).
+  Words the model's dictionary lacks ("saqlanganlar") are listened for as two it has. Its answer counts only when it is a
+  listed phrase and the free recognizer heard something like it and not much longer. Measured on 662 synthetic phrases: 547 to 624 right, and
+  238 to 474 with a changed voice and noise; 7 of 238 pieces of real talk (FLEURS) taken for a command while awake
+  (4 before), none woke the app. Real users' commands are not measured yet.
+- "Eye" alone wakes the app only as the first guess or the dictionary's. After two "Tushunmadim." with no command between
+  them the next waits a minute: it is a talk in the room.
+- `Uz.spoken` spells abbreviations for the voice ("QR" was read as "teri").
+- Dilnavoz is the preferred Uzbek voice, at 93% of the phone's speech rate and 94% of its pitch; any other Uzbek
+  voice is used as it is when she is missing.
 - `TtsSpeaker` uses RHVoice's engine for Uzbek. Without the engine or its Uzbek voice it goes back to the phone's engine,
   says so in English and looks again every time the app comes to the front.
 - Echo: the app's own words are compared with apostrophes removed and Uzbek numbers as digits.
