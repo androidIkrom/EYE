@@ -88,7 +88,10 @@ import com.nungil.core.transport.BusRoutes
 import com.nungil.core.walk.WalkCommand
 import com.nungil.core.walk.WalkCommands
 import com.nungil.walk.WalkFragment
+import com.nungil.core.devices.DeviceAsk
 import com.nungil.data.SettingsStore
+import com.nungil.devices.AudioRoute
+import com.nungil.devices.DeviceCenter
 import com.nungil.databinding.ActivityMainBinding
 import com.nungil.design.isTalkBackOn
 import com.nungil.design.openAppSettings
@@ -125,6 +128,10 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
     private val tones = ToneBeeper()
     private var voiceChoice: VoiceChoice? = null
     private lateinit var voice: VoiceInput
+
+    /** Glasses and headphones. */
+    lateinit var devices: DeviceCenter
+        private set
     private var askedMicThisRun = false
     private var lastNotUnderstoodAt = -RecognizerPolicy.NOT_UNDERSTOOD_GAP_MS
 
@@ -224,7 +231,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
     /** A tap on nothing offers the screen's instructions, once a screen visit (TapHelpOffer). */
     private val tapHelp = TapHelpOffer()
 
-    /** The help offer waiting for its answer, if one is. */
+    /** The yes-or-no question (the help offer, a camera that was found) waiting for its answer, if one is. */
     private var helpAsked: ((String) -> Unit)? = null
 
     /** When the user's voice last cut the app's own speech off (SpeechStop). */
@@ -265,6 +272,8 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = AppPrefs(this)
+        // Before super.onCreate, which makes the open screen again: it may ask for this at once.
+        devices = DeviceCenter(this)
         val highContrast = prefs.highContrast
         if (highContrast) setTheme(R.style.Theme_Nungil_HighContrast)
         // High contrast is black in light and dark mode, so its bar icons are always light.
@@ -334,6 +343,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
             onProblem = ::onVoiceProblem,
         )
         tts.onQuiet = { voice.freshSession() }
+        devices.start()
         warmDetector()
         // Leaving a screen by any back (toolbar, gesture, button) silences what it was still saying.
         binding.toolbar.setNavigationOnClickListener {
@@ -376,10 +386,13 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
             }
         }
         voiceOnState.value = voice.isOn
+        AudioRoute.inFront(true)
     }
 
     override fun onPause() {
         voice.stop()
+        // The headphones' microphone is held only while the app listens: music and calls need the channel.
+        AudioRoute.inFront(false)
         super.onPause()
     }
 
@@ -442,6 +455,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
             is Dest.Search -> go(R.id.search, SearchFragmentArgs(dest.query).toBundle())
             is Dest.Saved -> go(R.id.saved, SavedFragmentArgs(dest.tab?.ordinal ?: -1).toBundle())
             Dest.Settings -> go(R.id.settings)
+            Dest.Devices -> go(R.id.devices)
             Dest.History -> go(R.id.history)
             is Dest.AddPerson -> go(R.id.add_person, AddPersonFragmentArgs(dest.name).toBundle())
             is Dest.AddItem -> go(R.id.add_item, AddItemFragmentArgs(dest.kind, dest.name).toBundle())
@@ -519,6 +533,14 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
             if (VoiceBargeIn.mostlyEcho(said, tts.recentSpeech())) return
             Log.i(TAG, "Heard \"$text\" -> $ask")
             answer(ask)
+            return
+        }
+        // The glasses and the headphones, on every screen; "ko'zoynakni top" is still a search.
+        if (dictation == null || dictationAccepts != null) DeviceAsk.of(text)?.let { ask ->
+            if (VoiceBargeIn.mostlyEcho(said, tts.recentSpeech())) return
+            Log.i(TAG, "Heard \"$text\" -> $ask")
+            silenceAll()
+            devices.answer(ask)
             return
         }
         // The time, the date and the weather are answered on every screen (on "Where to?" they were searched
@@ -764,23 +786,24 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
      */
     private fun offerHelp(owner: LifecycleOwner) {
         Log.i(TAG, "Tap on nothing: the screen's instructions offered")
-        tts.say(TapHelpOffer.question(lang))
+        askYesNo(owner, TapHelpOffer.question(lang)) { yes -> tts.say(if (yes) helpText(null) else TapHelpOffer.declined(lang)) }
+    }
+
+    /** [question] said, and [onAnswer] with the "yes" or "no" that follows, if one does; asleep or awake, like [offerHelp]. */
+    fun askYesNo(owner: LifecycleOwner, question: String, onAnswer: (Boolean) -> Unit) {
+        tts.say(question)
         dictationAccepts = { HelpAnswer.of(it) != null }
         dictationEarly = true
-        val onAnswer: (String) -> Unit = { answer ->
+        val onWords: (String) -> Unit = { answer ->
             helpAsked = null
-            Log.i(TAG, "Instructions offered, answer \"$answer\"")
-            when (HelpAnswer.of(answer)) {
-                true -> tts.say(helpText(null))
-                false -> tts.say(TapHelpOffer.declined(lang))
-                null -> Unit
-            }
+            Log.i(TAG, "Asked, answer \"$answer\"")
+            HelpAnswer.of(answer)?.let { onAnswer(it) }
         }
-        helpAsked = onAnswer
-        askForWords(owner, onAnswer)
+        helpAsked = onWords
+        askForWords(owner, onWords)
         binding.root.postDelayed({
-            if (helpAsked === onAnswer) helpAsked = null
-            if (dictation === onAnswer) dropWords()
+            if (helpAsked === onWords) helpAsked = null
+            if (dictation === onWords) dropWords()
         }, HELP_ANSWER_MS)
     }
 
@@ -891,7 +914,7 @@ class MainActivity : AppCompatActivity(), AppServices, AppNavigator {
 
     private fun isCommand(text: String): Boolean =
         VoiceCommandParser.parse(text) !is VoiceCommand.Unknown || walkCommand(text) != null || QuickAsk.of(text) != null ||
-            BusAsk.of(text) != null ||
+            BusAsk.of(text) != null || DeviceAsk.of(text) != null ||
             GoQuestion.of(text) != null || SpeechStop.isBare(text)
 
     private fun answer(ask: BusAsk) {

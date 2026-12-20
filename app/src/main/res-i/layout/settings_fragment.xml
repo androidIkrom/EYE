@@ -21,6 +21,15 @@
             android:text="@string/settings_headline"
             android:textAppearance="@style/TextAppearance.Nungil.Title" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/settings_devices"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/settings_devices"
+            app:icon="@drawable/devices_ic_glasses" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

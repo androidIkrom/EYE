@@ -2,6 +2,7 @@
 <!-- Owner I. 설정과 기록. -->
 <resources>
     <string name="settings_headline">설정</string>
+    <string name="settings_devices">안경과 이어폰</string>
     <string name="settings_section_scan">둘러보기</string>
     <string name="settings_camera">카메라</string>
     <string name="settings_camera_back">후면</string>

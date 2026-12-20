@@ -17,11 +17,15 @@ object UzGrammar {
     private val SPLIT: Map<String, String> = mapOf(
         "almashtir" to "almash tir", "chislo" to "chisloda", "nastroyka" to "nastroyki", "ostanovka" to "ostonov uka",
         "aptekaga" to "apteka ga", "aptekani" to "apteka ni", "bosganimni" to "bosgan imni",
+        "blutuz" to "blu tuz", "blutuzni" to "blu tuz ni",
         "burilaman" to "burila man", "burilay" to "buri lay", "burilishlarni" to "burilishlar ni", "buyumlarim" to "buyumlar im", "divanim" to "divan im",
         "divanimni" to "divan imni", "dorim" to "dor im", "dorimni" to "dor imni", "dorixonani" to "dorixona ni",
         "ekrandaman" to "ekranda man", "ellikinchi" to "elli kinchi", "eshigimni" to "eshi gimni", "eshitma" to "eshit ma",
         "eshittir" to "eshit tir", "ettir" to "et tir", "hassam" to "has sam", "itimni" to "itim ni", "joylashuvim" to "joylashuv im",
         "joylashuvimni" to "joylashuv imni", "kalitim" to "kalit im", "kalitimni" to "kalit imni", "kamaytir" to "kamay tir",
+        "kamerasini" to "kamerasi ni", "ko'zoynakdan" to "ko'zoynak dan", "ko'zoynakka" to "ko'zoynak ka",
+        "mikrofoni" to "mikrofon i", "mikrofonini" to "mikrofon ini", "quloqchindan" to "quloqchin dan",
+        "quloqchinga" to "quloqchin ga", "ulandimi" to "ulandi mi", "ulanganmi" to "ulangan mi",
         "karavotim" to "karavot im", "karavotimni" to "karavot imni", "kartam" to "kart am", "keyingisini" to "keyingisi ni",
         "ko'chadaman" to "ko'chada man", "ko'rganingni" to "ko'rganing ni", "kontrastni" to "kontrast ni", "kurtkam" to "kurt kam",
         "mashinalarim" to "mashinalar im", "mushugimni" to "mushugim ni", "muzlatkichim" to "muzlatkich im",
@@ -38,7 +42,7 @@ object UzGrammar {
     )
 
     /** In no form: these cannot be listened for, only hoped for. */
-    private val UNKNOWN = setOf("eshigim", "hassamni", "kartamni", "ko'zoynagim", "kurtkamni", "nastroykalar", "pogoda", "pult", "pultni", "ruchkam", "ruchkamni")
+    private val UNKNOWN = setOf("eshigim", "hassamni", "kartamni", "ko'zoynagim", "kurtkamni", "nastroykalar", "naushnikni", "pogoda", "pult", "pultni", "ruchkam", "ruchkamni")
 
     /** Things people look for, as "sumkam", "sumkamni" and "sumka". */
     private val THINGS = mapOf(

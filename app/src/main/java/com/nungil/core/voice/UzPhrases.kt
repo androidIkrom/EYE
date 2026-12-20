@@ -129,6 +129,24 @@ internal object UzPhrases {
         )
         of("read", "o'qi", "o'qing", "ha o'qi", "o'qib", "eshittir", "boshidan o'qi", "ovoz chiqarib o'qi")
         of("find", "top", "topish", "qidir", "qidirish", "qidiruv", "biror narsani top", "narsa top", "biror narsa top", "narsani topish", "narsa qidir", "izla")
+        // Glasses and headphones. "Ko'zoynakni top" stays a search, and "ko'zoynakni o'chir" deletes a saved thing.
+        of("devices", "qurilmalar", "qurilmalarni och", "qurilmalarni ko'rsat", "qurilma ulash")
+        of(
+            "connect glasses", "ko'zoynakni ula", "ko'zoynakka ulan", "ko'zoynakni yoq", "ko'zoynakni ishlat", "ko'zoynak kamerasi",
+            "ko'zoynak kamerasini yoq", "ko'zoynak kamerasiga o't", "ko'zoynakdan qara", "aqlli ko'zoynakni ula",
+        )
+        of(
+            "disconnect glasses", "ko'zoynakni uz", "ko'zoynak kamerasini o'chir", "telefon kamerasi", "telefon kamerasini yoq",
+            "telefon kamerasiga o't", "telefon kamerasidan qara",
+        )
+        of("glasses status", "ko'zoynak ulanganmi", "ko'zoynak ulandimi", "ko'zoynak ishlayaptimi", "ko'zoynakni tekshir")
+        of(
+            "connect headphones", "quloqchinni ula", "quloqchinga ulan", "naushnikni ula", "blutuz", "blutuzni yoq", "blutuzni och",
+            "blutuz orqali ula", "quloqchin ulash",
+        )
+        of("headphones status", "quloqchin ulanganmi", "quloqchin ulandimi", "quloqchin ishlayaptimi", "quloqchinni tekshir")
+        of("headphones microphone", "quloqchin mikrofoni", "quloqchin mikrofonini yoq", "quloqchindan eshit")
+        of("phone microphone", "telefon mikrofoni", "telefon mikrofonini yoq", "telefondan eshit")
         // Questions.
         of(
             "who is this", "bu kim", "kim bu", "oldimda kim bor", "oldimda kim", "u kim", "bu odam kim", "bu kim bo'ldi", "kim turibdi", "oldimda kim turibdi",

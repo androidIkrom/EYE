@@ -127,6 +127,9 @@ dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'com.google.mlkit:barcode-scanning:17.3.0'
     implementation 'com.google.ar:core:1.49.0'
+    // RTSP video from a camera on glasses.
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-rtsp:1.5.1'
     // Uzbek speech recognition offline: Android's recognizer has no Uzbek model.
     implementation 'com.alphacephei:vosk-android:0.3.75'
     implementation 'net.java.dev.jna:jna:5.13.0@aar'

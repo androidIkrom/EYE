@@ -7,6 +7,7 @@
     <string name="nav_title_onboarding">시작하기</string>
     <string name="nav_title_scan_hub">둘러보기</string>
     <string name="nav_title_settings">설정</string>
+    <string name="nav_title_devices">기기</string>
     <string name="nav_title_history">기록</string>
     <string name="nav_title_scan">주변 둘러보기</string>
     <string name="nav_title_walk">걷기 모드</string>

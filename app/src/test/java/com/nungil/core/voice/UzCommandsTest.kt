@@ -1,5 +1,6 @@
 package com.nungil.core.voice
 
+import com.nungil.core.devices.DeviceAsk
 import com.nungil.core.lang.Uz
 import com.nungil.contract.Dest
 import com.nungil.contract.ItemKind
@@ -85,7 +86,7 @@ class UzCommandsTest {
         val dead = UzCommands.phrases().filter { (_, english) ->
             VoiceCommandParser.parse(english) is VoiceCommand.Unknown && GoAnswer.of(english) is GoAnswer.Other &&
                 GoQuestion.of(english) == null && QuickAsk.of(english) == null && BusAsk.of(english) == null &&
-                WalkCommands.parse(english) == null && english !in setOf("replace", "skip", "another text")
+                WalkCommands.parse(english) == null && DeviceAsk.of(english) == null && english !in setOf("replace", "skip", "another text")
         }
         assertEquals(emptyMap<String, String>(), dead)
     }

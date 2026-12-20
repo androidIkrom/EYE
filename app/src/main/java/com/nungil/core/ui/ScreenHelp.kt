@@ -31,6 +31,11 @@ object ScreenHelp {
             "설정 화면이에요. 카메라, 모델, 확신도, 언어, 고대비 화면을 바꿀 수 있어요.",
             "Sozlamalar. Kamera, model, ishonch darajasi, til va yuqori kontrastni tanlang.",
         ),
+        "devices" to Text(
+            "Glasses and headphones. The first button connects headphones by Bluetooth. Find the glasses looks for their camera on your Wi-Fi. You can also say connect the glasses, or use the phone camera.",
+            "안경과 이어폰 화면이에요. 첫 번째 버튼은 블루투스 이어폰을 연결해요. 안경 찾기는 같은 와이파이에서 안경 카메라를 찾아요. 안경 연결, 휴대폰 카메라 라고 말해도 돼요.",
+            "Ko‘zoynak va quloqchin. Birinchi tugma quloqchinni Bluetooth orqali ulaydi. Ko‘zoynakni topish tugmasi uning kamerasini Wi-Fi tarmog‘ingizdan qidiradi. Ko‘zoynakni ula yoki telefon kamerasi desangiz ham bo‘ladi.",
+        ),
         "history" to Text(
             "History. Tap a scan to hear it again. Touch and hold to delete it.",
             "기록 화면이에요. 누르면 다시 들려드리고, 길게 누르면 지울 수 있어요.",
@@ -158,6 +163,8 @@ object ScreenHelp {
     /** Spoken words to topic keys; longer phrases are checked first. Keys may also be screen names. */
     private val words: List<Pair<String, String>> = listOf(
         "bus" to "bus", "버스" to "bus",
+        "qurilma" to "devices", "kozoynak" to "devices", "quloqchin" to "devices", "bluetooth" to "devices", "headphones" to "devices",
+        "glasses" to "devices", "devices" to "devices", "안경" to "devices", "이어폰" to "devices", "블루투스" to "devices",
         "navigatsiya" to "go", "yol korsat" to "go", "navigation" to "go", "directions" to "go", "go somewhere" to "go", "길 안내" to "go", "길안내" to "go",
         // Uzbek, without apostrophes ([topicOf]).
         "jonli skaner" to "live", "jonli" to "live", "yurish" to "walk", "atrofga qara" to "scan", "skaner" to "scan",

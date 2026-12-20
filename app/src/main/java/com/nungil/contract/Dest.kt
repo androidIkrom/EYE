@@ -9,6 +9,9 @@ sealed interface Dest {
     data class Search(val query: String? = null) : Dest
     data class Saved(val tab: SavedTab? = null) : Dest
     data object Settings : Dest
+
+    /** Glasses and headphones. */
+    data object Devices : Dest
     data object History : Dest
     data class AddPerson(val name: String? = null) : Dest
     data class AddItem(val kind: ItemKind, val name: String? = null) : Dest

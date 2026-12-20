@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import com.nungil.contract.app.Beeper
 import com.nungil.core.ui.BeepPolicy
+import com.nungil.devices.AudioRoute
 
 /**
  * Short beeps on their own thread, so a busy main thread never makes the search beep stutter.
@@ -15,6 +16,7 @@ class ToneBeeper : Beeper {
     private val thread = HandlerThread("nungil-beeper").apply { start() }
     private val handler = Handler(thread.looper)
     private var tone: ToneGenerator? = null
+    private var toneStream = AudioManager.STREAM_MUSIC
 
     @Volatile
     private var intervalMs = 0L
@@ -75,7 +77,13 @@ class ToneBeeper : Beeper {
     /** Runs on the beeper thread. */
     private fun play() {
         if (held) return
-        val generator = tone ?: runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, VOLUME) }
+        val stream = AudioRoute.stream
+        if (stream != toneStream) {
+            tone?.release()
+            tone = null
+            toneStream = stream
+        }
+        val generator = tone ?: runCatching { ToneGenerator(stream, VOLUME) }
             .getOrNull()
             ?.also { tone = it }
             ?: return

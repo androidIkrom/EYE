@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Headphones and the camera on the glasses (DevicesFragment). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/ng_gutter"
+        android:paddingEnd="@dimen/ng_gutter"
+        android:paddingBottom="@dimen/ng_gap_large">
+
+        <TextView
+            android:id="@+id/devices_sound"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_sound"
+            android:textAppearance="@style/TextAppearance.Nungil.Title" />
+
+        <TextView
+            android:id="@+id/devices_sound_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/TextAppearance.Nungil.BodyStrong" />
+
+        <TextView
+            android:id="@+id/devices_mic_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Nungil.Body" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_bluetooth"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_bluetooth"
+            app:icon="@drawable/devices_ic_headphones" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_test_sound"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_test_sound" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/devices_mic"
+            style="@style/Widget.Nungil.Switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/devices_mic" />
+
+        <TextView
+            android:id="@+id/devices_glasses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap_large"
+            android:text="@string/devices_glasses"
+            android:textAppearance="@style/TextAppearance.Nungil.Title" />
+
+        <TextView
+            android:id="@+id/devices_glasses_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/TextAppearance.Nungil.BodyStrong" />
+
+        <ImageView
+            android:id="@+id/devices_picture"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:contentDescription="@string/devices_picture"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/devices_use"
+            style="@style/Widget.Nungil.Switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/devices_use"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_find"
+            style="@style/Widget.Nungil.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_find"
+            app:icon="@drawable/devices_ic_glasses" />
+
+        <LinearLayout
+            android:id="@+id/devices_found"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_wifi"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_wifi" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_turn"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_turn"
+            android:visibility="gone" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/devices_address_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap_large"
+            android:hint="@string/devices_address"
+            app:boxBackgroundColor="?attr/ngCard"
+            app:boxCornerRadiusBottomEnd="@dimen/ng_radius_button"
+            app:boxCornerRadiusBottomStart="@dimen/ng_radius_button"
+            app:boxCornerRadiusTopEnd="@dimen/ng_radius_button"
+            app:boxCornerRadiusTopStart="@dimen/ng_radius_button"
+            app:boxStrokeWidth="2dp"
+            app:helperText="@string/devices_address_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/devices_address"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="textUri"
+                android:minHeight="@dimen/ng_touch"
+                android:textAppearance="@style/TextAppearance.Nungil.Body" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_connect"
+            style="@style/Widget.Nungil.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_connect" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devices_forget"
+            style="@style/Widget.Nungil.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap"
+            android:text="@string/devices_forget"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ng_gap_large"
+            android:text="@string/devices_note"
+            android:textAppearance="@style/TextAppearance.Nungil.Body" />
+    </LinearLayout>
+</ScrollView>

@@ -131,6 +131,12 @@ open it with the "go somewhere" card on the home screen, or say "navigation" or 
 
 on the way the app says every turn, the direction each ten seconds and the distance and time left each minute, beside the obstacle warnings. the buttons ask how far, which way, repeat, the whole route and where am i; the same questions work by voice. one long vibration is a left turn, two are a right turn, and a short pulse means the phone points along the way. when the route is left a new one is fetched; without a network the direction beacon guides and the route is asked for again each minute. the screen has to stay on and the app open: the camera watches for obstacles.
 
+### glasses and headphones
+
+open settings, “glasses and headphones”, or say “devices”. bluetooth headphones work as soon as they are paired: the app speaks through them and, with the switch on, listens through them. a camera on glasses is found on the same wi-fi (mjpeg or rtsp, for example an esp32-cam) and is then used by scanning, finding and reading; the phone's camera takes over when the glasses stop answering. walk mode always uses the phone's camera.
+
+no glasses at hand: `python tools/glasses/fake_glasses.py PICTURES` makes the computer a pair for the emulator. see [docs/glasses.md](docs/glasses.md) for how it works, what has not been tried on real devices, and how to add another kind.
+
 ### nearby places in Tashkent
 
 say "nearest bus stop", "nearest metro", "nearest pharmacy", "nearest clinic" or "nearest hospital", or a place name in go mode. places come from `app/src/main/assets/places.tsv` and are found offline; walking routes still need the key above and a connection. update the file with:
@@ -257,6 +263,7 @@ check compilation and android lint:
 
 - [build guide](docs/build-guide.md) — setup, architecture and implementation details.
 - [hackathon brief](docs/hackathon-brief.md) — product scope and engineering decisions.
+- [glasses and headphones](docs/glasses.md) — connecting them, testing without them, adding another kind.
 - [UI guide](docs/design/ui-guide.md) — design and accessibility conventions.
 - [demo script](docs/design/demo-script.md) — demonstration flow.
 - [team plan](docs/superpowers/plans/2026-09-24-00-team-plan.md) — original hackathon work split.

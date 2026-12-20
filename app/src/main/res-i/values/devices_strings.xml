@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Glasses and headphones. -->
+<resources>
+    <string name="devices_sound">Sound</string>
+    <string name="devices_headset_none">Headphones are not connected</string>
+    <string name="devices_headset_on">Headphones are connected</string>
+    <string name="devices_headset_named">Connected: %1$s</string>
+    <string name="devices_mic_phone">I listen through the phone</string>
+    <string name="devices_mic_headset">I listen through the headphones</string>
+    <string name="devices_bluetooth">Connect by Bluetooth</string>
+    <string name="devices_test_sound">Test the sound</string>
+    <string name="devices_mic">Listen through the headphones</string>
+    <string name="devices_glasses">Camera on the glasses</string>
+    <string name="devices_glasses_none">No glasses are set up</string>
+    <string name="devices_glasses_off">Off. The phone’s camera is used</string>
+    <string name="devices_glasses_on">Connected, the picture is coming</string>
+    <string name="devices_glasses_lost">The glasses do not answer. Trying again</string>
+    <string name="devices_glasses_connecting">Connecting</string>
+    <string name="devices_glasses_looking">Looking for the glasses</string>
+    <string name="devices_picture">The picture from the glasses</string>
+    <string name="devices_use">Look through the glasses</string>
+    <string name="devices_find">Find the glasses</string>
+    <string name="devices_wifi">Connect to their Wi-Fi</string>
+    <string name="devices_turn">Turn the picture</string>
+    <string name="devices_address">Address of the glasses</string>
+    <string name="devices_address_hint">For example 192.168.4.1</string>
+    <string name="devices_connect">Connect to this address</string>
+    <string name="devices_connect_to">Connect to %1$s</string>
+    <string name="devices_forget">Forget the glasses</string>
+    <string name="devices_note">Looking around, finding and reading use the camera on the glasses. Walk mode always uses the phone’s camera, because only it measures how far things are.</string>
+</resources>

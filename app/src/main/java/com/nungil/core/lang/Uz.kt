@@ -36,6 +36,8 @@ object Uz {
      * leaves out.
      */
     fun spoken(text: String): String = text.replace(EYE, "ay")
+        .replace(BLUETOOTH, "blutuz")
+        .replace(WIFI, "vayfay")
         .replace(DEGREES, " daraja")
         .replace(NUMBER, "raqam ")
         .replace(MIRZO, "Mirzo Ulug")
@@ -43,6 +45,10 @@ object Uz {
         .replace(CAPITALS) { m -> FOREIGN[m.value] ?: if (spelled(m.value)) letters(m.value) else m.value }
 
     private val EYE = Regex("""\beye\b""", RegexOption.IGNORE_CASE)
+
+    /** Read letter by letter otherwise: "u beton ot". */
+    private val BLUETOOTH = Regex("""\bbluetooth""", RegexOption.IGNORE_CASE)
+    private val WIFI = Regex("""\bwi-?fi\b""", RegexOption.IGNORE_CASE)
     private val DEGREES = Regex("""\s*°C?""")
 
     /** "Dori-Darmon №20": she leaves the sign out. */

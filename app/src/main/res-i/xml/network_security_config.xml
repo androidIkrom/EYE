@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cameras on glasses speak plain HTTP on the local network, and a network range cannot be named here. So it is allowed,
+  and PictureSource opens nothing but local addresses; everything on the internet is asked for by https in the code.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Glasses and headphones. -->
+<resources>
+    <string name="devices_sound">Ovoz</string>
+    <string name="devices_headset_none">Quloqchin ulanmagan</string>
+    <string name="devices_headset_on">Quloqchin ulangan</string>
+    <string name="devices_headset_named">Ulangan: %1$s</string>
+    <string name="devices_mic_phone">Telefon mikrofonidan eshityapman</string>
+    <string name="devices_mic_headset">Quloqchin mikrofonidan eshityapman</string>
+    <string name="devices_bluetooth">Bluetooth orqali ulash</string>
+    <string name="devices_test_sound">Ovozni sinash</string>
+    <string name="devices_mic">Quloqchin mikrofonidan eshitish</string>
+    <string name="devices_glasses">Ko‘zoynak kamerasi</string>
+    <string name="devices_glasses_none">Ko‘zoynak ulanmagan</string>
+    <string name="devices_glasses_off">O‘chirilgan. Telefon kamerasi ishlaydi</string>
+    <string name="devices_glasses_on">Ulangan, rasm kelyapti</string>
+    <string name="devices_glasses_lost">Ko‘zoynak javob bermayapti. Qayta urinyapman</string>
+    <string name="devices_glasses_connecting">Ulanyapti</string>
+    <string name="devices_glasses_looking">Ko‘zoynak qidirilyapti</string>
+    <string name="devices_picture">Ko‘zoynakdan kelayotgan rasm</string>
+    <string name="devices_use">Ko‘zoynak kamerasidan qarash</string>
+    <string name="devices_find">Ko‘zoynakni topish</string>
+    <string name="devices_wifi">Wi-Fi ga ulanish</string>
+    <string name="devices_turn">Rasmni burish</string>
+    <string name="devices_address">Ko‘zoynak manzili</string>
+    <string name="devices_address_hint">Masalan: 192.168.4.1</string>
+    <string name="devices_connect">Shu manzilga ulash</string>
+    <string name="devices_connect_to">%1$s ga ulash</string>
+    <string name="devices_forget">Ko‘zoynakni unutish</string>
+    <string name="devices_note">Atrofga qarash, qidirish va o‘qish ko‘zoynak kamerasidan ishlaydi. Yurish rejimi doim telefon kamerasidan ishlaydi, chunki masofani faqat u o‘lchaydi.</string>
+</resources>

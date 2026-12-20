@@ -2,6 +2,7 @@ package com.nungil.scan
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Matrix
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CaptureRequest
@@ -12,6 +13,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.util.Size
+import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -31,12 +34,16 @@ import com.nungil.contract.Facing
 import com.nungil.contract.ScanSettings
 import com.nungil.contract.app.SwitchableCamera
 import com.nungil.contract.app.VisionFrame
+import com.nungil.core.devices.Source
+import com.nungil.core.devices.SourcePolicy
 import com.nungil.core.scan.DetectionFilter
 import com.nungil.core.scan.DetectorPlan
 import com.nungil.core.scan.FrameSlots
 import com.nungil.core.scan.FrameStats
 import com.nungil.core.scan.ModelShelf
 import com.nungil.data.SettingsStore
+import com.nungil.devices.GlassesLink
+import com.nungil.devices.GlassesStore
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -47,6 +54,9 @@ import java.util.concurrent.TimeUnit
  * SettingsStore and delivers one [VisionFrame] per analysed frame to [onFrame] on the analysis thread.
  * Frames are made upright on a thread of their own: with the detector, the next frame is made while the detector
  * works on this one ([FrameSlots]); frames that find no slot are dropped. [onError] runs on the main thread.
+ *
+ * With glasses set up (GlassesStore) the back camera is the one on the glasses, for every screen alike: their pictures
+ * take the same way as the phone's. While none come the phone's camera is used (SourcePolicy).
  */
 class CameraSession(
     private val fragment: Fragment,
@@ -78,6 +88,8 @@ class CameraSession(
          * phone). Frames for the detector are always made upright.
          */
         val upright: Boolean = true,
+        /** Never the glasses: walk mode watches the ground in front of the phone. */
+        val phoneOnly: Boolean = false,
     )
 
     override var facing: Facing = options.facing
@@ -85,7 +97,7 @@ class CameraSession(
 
     /** Horizontal field of view of the upright image; 65° until the camera reports its own. */
     val hfovDeg: Float
-        get() = fov
+        get() = if (source == Source.GLASSES) DEFAULT_HFOV_DEG else fov
 
     @Volatile
     private var fov = DEFAULT_HFOV_DEG
@@ -144,6 +156,24 @@ class CameraSession(
     private var settings = ScanSettings()
     private var stopListening: (() -> Unit)? = null
 
+    /** Where the pictures come from. Written on the main thread. */
+    @Volatile
+    private var source = Source.PHONE
+
+    /** Not null while the glasses are wanted: says whether they or the phone are to be used. */
+    @Volatile
+    private var policy: SourcePolicy? = null
+    private var glasses: GlassesStore? = null
+    private var glassesView: ImageView? = null
+    private val viewer = GlassesLink.Viewer { fromGlasses(it) }
+    private val watch = object : Runnable {
+        override fun run() {
+            if (!running) return
+            watchGlasses()
+            main.postDelayed(this, WATCH_MS)
+        }
+    }
+
     // Touched only on the analysis thread.
     /** The shared detector (SharedModels): kept loaded for the next screen when this one stops. */
     private var detector: ModelShelf.Lease<SharedDetector>? = null
@@ -168,6 +198,10 @@ class CameraSession(
         fov = FovReader.read(context, facing)
         running = true
         stats.started(SystemClock.uptimeMillis())
+        if (!options.phoneOnly) {
+            glasses = GlassesStore(context)
+            watch.run()
+        }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             if (!running) return@addListener
@@ -189,27 +223,21 @@ class CameraSession(
         facing = if (facing == Facing.BACK) Facing.FRONT else Facing.BACK
         currentFacing = facing
         appContext?.let { fov = FovReader.read(it, facing) }
-        if (running && provider != null) bind()
+        if (!running) return
+        watchGlasses()
+        if (source == Source.PHONE && provider != null) bind()
     }
 
     /** Call from onDestroyView. Waits at most 2 s for the analysis thread. */
     fun stop() {
         running = false
+        main.removeCallbacks(watch)
+        if (policy != null) endGlasses()
         stopListening?.invoke()
         stopListening = null
         heading?.stop()
         heading = null
-        val p = provider
-        val useCases = listOfNotNull(preview, analysis)
-        if (p != null && useCases.isNotEmpty()) {
-            try {
-                p.unbind(*useCases.toTypedArray())
-            } catch (e: Exception) {
-                Log.i(TAG, "Unbinding the camera threw: ${e.message}")
-            }
-        }
-        preview = null
-        analysis = null
+        unbind()
         provider = null
         converter?.shutdown()
         converter = null
@@ -228,8 +256,88 @@ class CameraSession(
         }
     }
 
+    private fun unbind() {
+        val p = provider
+        val useCases = listOfNotNull(preview, analysis)
+        if (p != null && useCases.isNotEmpty()) {
+            try {
+                p.unbind(*useCases.toTypedArray())
+            } catch (e: Exception) {
+                Log.i(TAG, "Unbinding the camera threw: ${e.message}")
+            }
+        }
+        preview = null
+        analysis = null
+    }
+
+    // The glasses' camera -----------------------------------------------------------------------------
+
+    /**
+     * Main thread, twice a second: the glasses may be turned on or off by voice while the camera runs, and their
+     * pictures may stop and come back.
+     */
+    private fun watchGlasses() {
+        val wanted = glasses?.on == true && facing == Facing.BACK
+        if (wanted && policy == null) beginGlasses()
+        if (!wanted && policy != null) {
+            endGlasses()
+            bind()
+        }
+        val p = policy ?: return
+        val (next, seen) = synchronized(p) { p.tick(SystemClock.elapsedRealtime()) to p.seen }
+        if (next != source) {
+            Log.i(TAG, "Camera: $next")
+            source = next
+            showGlasses(next == Source.GLASSES)
+            if (next == Source.GLASSES) unbind() else bind()
+        }
+        if (next == Source.PHONE || seen) GlassesLink.tell(next)
+    }
+
+    private fun beginGlasses() {
+        val context = appContext ?: return
+        val first = GlassesLink.first
+        policy = SourcePolicy(SystemClock.elapsedRealtime(), first)
+        source = first
+        if (first == Source.GLASSES) {
+            unbind()
+            showGlasses(true)
+        }
+        GlassesLink.open(context, viewer)
+    }
+
+    private fun endGlasses() {
+        GlassesLink.close(viewer)
+        policy = null
+        source = Source.PHONE
+        showGlasses(false)
+    }
+
+    /** Their picture lies over the phone's preview, which takes it away itself when it shows something again. */
+    private fun showGlasses(on: Boolean) {
+        val view = glassesView ?: if (!on) return else ImageView(previewView.context).also {
+            it.scaleType = ImageView.ScaleType.CENTER_CROP
+            it.setBackgroundColor(Color.BLACK)
+            glassesView = it
+        }
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.setImageDrawable(null)
+        if (on) previewView.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** The link's thread. */
+    private fun fromGlasses(bitmap: Bitmap) {
+        val p = policy ?: return
+        synchronized(p) { p.onFrame(SystemClock.elapsedRealtime()) }
+        if (!running || source != Source.GLASSES) return
+        main.post { if (source == Source.GLASSES) glassesView?.setImageBitmap(bitmap) }
+        if (options.wants?.invoke() == false || !slots.take()) return
+        hand(Made(bitmap, bitmap.width, bitmap.height, 0, SystemClock.uptimeMillis(), 0))
+    }
+
     @OptIn(ExperimentalCamera2Interop::class)
     private fun bind() {
+        if (source == Source.GLASSES) return
         val p = provider ?: return
         val conv = converter ?: return
         if (fragment.view == null) return
@@ -299,6 +407,11 @@ class CameraSession(
         } finally {
             image.close()
         }
+        hand(made)
+    }
+
+    /** A frame that holds a slot goes to the analysis thread. */
+    private fun hand(made: Made) {
         try {
             val ex = executor ?: throw RejectedExecutionException("stopped")
             ex.execute {
@@ -329,7 +442,7 @@ class CameraSession(
                 imageHeight = made.height,
                 facing = currentFacing,
                 headingDeg = heading?.headingDeg,
-                hfovDeg = fov,
+                hfovDeg = hfovDeg,
                 timestampMs = System.currentTimeMillis(),
                 inferenceMs = inferenceMs,
                 rotation = made.rotation,
@@ -377,6 +490,7 @@ class CameraSession(
 
         /** A focus distance older than this is no longer where the lens is. */
         private const val FOCUS_FRESH_MS = 1_500L
+        private const val WATCH_MS = 500L
         private const val TAG = "Nungil"
 
         /** [bitmap] turned by [rotation] degrees; [bitmap] itself when there is no turn. */

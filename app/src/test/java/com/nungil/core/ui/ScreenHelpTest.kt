@@ -18,7 +18,7 @@ class ScreenHelpTest {
             .parse(File("src/main/res-i/navigation/nav_graph.xml"))
         val nodes = doc.getElementsByTagName("fragment")
         val ids = (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("android:id").removePrefix("@+id/") }
-        assertEquals(17, ids.size)
+        assertEquals(18, ids.size)
         for (id in ids) {
             assertTrue(id, ScreenHelp.hasScreen(id))
             assertTrue(id, !hasHangul(ScreenHelp.forScreen(id, Lang.EN)))
@@ -39,6 +39,8 @@ class ScreenHelpTest {
         assertEquals("voice", ScreenHelp.topicOf("음성 명령"))
         assertEquals("go", ScreenHelp.topicOf("navigatsiya"))
         assertEquals("go", ScreenHelp.topicOf("navigation"))
+        assertEquals("devices", ScreenHelp.topicOf("ko‘zoynak"))
+        assertEquals("devices", ScreenHelp.topicOf("bluetooth"))
         assertNull(ScreenHelp.topicOf("banana"))
     }
 

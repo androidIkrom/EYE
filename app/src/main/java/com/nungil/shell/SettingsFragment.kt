@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.nungil.R
 import com.nungil.contract.Compute
+import com.nungil.contract.Dest
 import com.nungil.contract.Facing
 import com.nungil.contract.ModelChoice
 import com.nungil.contract.ScanSettings
@@ -118,6 +119,7 @@ class SettingsFragment : Fragment() {
             )
         }
         settingsUzbekVoice.setOnClickListener { main.installUzbekVoice() }
+        settingsDevices.setOnClickListener { main.open(Dest.Devices) }
         settingsHighContrast.setOnCheckedChangeListener { _, on -> main.setHighContrast(on) }
         settingsVoiceGuide.setOnCheckedChangeListener { _, on -> prefs.voiceGuideOn = on }
         settingsClockDirections.setOnCheckedChangeListener { _, on -> prefs.clockDirections = on }

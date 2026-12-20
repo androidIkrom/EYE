@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import android.os.Handler
 import android.os.HandlerThread
 import com.nungil.core.ui.ChimeSynth
+import com.nungil.devices.AudioRoute
 
 /** Plays the app's own "microphone on" / "microphone off" sound. Safe from any thread. */
 class MicChime {
@@ -28,7 +29,7 @@ class MicChime {
             AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                        .setUsage(if (AudioRoute.micOn.value) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )

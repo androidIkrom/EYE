@@ -15,6 +15,7 @@ import com.nungil.core.ui.LangSupport
 import com.nungil.core.ui.SpeechQueue
 import com.nungil.core.ui.VoiceChoice
 import com.nungil.core.ui.VoicePick
+import com.nungil.devices.AudioRoute
 import java.util.Locale
 
 /**
@@ -56,6 +57,9 @@ class TtsSpeaker(
     /** Dilnavoz is speaking, at the pace and pitch that suit her (VoicePick). */
     private var dilnavoz = false
     private var closed = false
+
+    /** Whether the engine plays into the headphones' call channel, as last told; null for a new engine. */
+    private var throughCall: Boolean? = null
 
     /** True while the user is talking: nothing is spoken until [resumeAfterUser]. */
     private var held = false
@@ -163,6 +167,7 @@ class TtsSpeaker(
     }
 
     private fun engine(): TextToSpeech {
+        throughCall = null
         val app = context.applicationContext
         return if (ownEngine) TextToSpeech(app, this) else TextToSpeech(app, this, VoicePick.engine(wanted()))
     }
@@ -291,6 +296,11 @@ class TtsSpeaker(
             // No working engine: the caption still shows the sentence.
             queue.done()
             return
+        }
+        val call = AudioRoute.micOn.value
+        if (throughCall != call) {
+            throughCall = call
+            runCatching { tts.setAudioAttributes(AudioRoute.speech()) }
         }
         val cheer = bright.remove(text)
         // The user's own pitch and pace (phone settings) stay the base.

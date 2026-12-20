@@ -390,7 +390,9 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         cameraSession = CameraSession(
             fragment = this,
             previewView = binding.walkingPreview,
-            options = CameraSession.Options(facing = Facing.BACK, detect = true, keepBitmap = true, minScore = FALLBACK_MIN_SCORE),
+            options = CameraSession.Options(
+                facing = Facing.BACK, detect = true, keepBitmap = true, minScore = FALLBACK_MIN_SCORE, phoneOnly = true,
+            ),
             onFrame = { frame -> vision.submitCameraFrame(frame) },
             onError = { },
         ).also { it.start() }

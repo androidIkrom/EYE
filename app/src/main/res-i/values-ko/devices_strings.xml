@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owner I. Glasses and headphones. -->
+<resources>
+    <string name="devices_sound">소리</string>
+    <string name="devices_headset_none">이어폰이 연결되지 않았어요</string>
+    <string name="devices_headset_on">이어폰이 연결됐어요</string>
+    <string name="devices_headset_named">연결됨: %1$s</string>
+    <string name="devices_mic_phone">휴대폰 마이크로 듣고 있어요</string>
+    <string name="devices_mic_headset">이어폰 마이크로 듣고 있어요</string>
+    <string name="devices_bluetooth">블루투스로 연결</string>
+    <string name="devices_test_sound">소리 시험</string>
+    <string name="devices_mic">이어폰 마이크 쓰기</string>
+    <string name="devices_glasses">안경 카메라</string>
+    <string name="devices_glasses_none">등록된 안경이 없어요</string>
+    <string name="devices_glasses_off">꺼짐. 휴대폰 카메라를 써요</string>
+    <string name="devices_glasses_on">연결됐어요, 화면이 오고 있어요</string>
+    <string name="devices_glasses_lost">안경이 응답하지 않아요. 다시 시도 중</string>
+    <string name="devices_glasses_connecting">연결 중</string>
+    <string name="devices_glasses_looking">안경을 찾는 중</string>
+    <string name="devices_picture">안경에서 오는 화면</string>
+    <string name="devices_use">안경 카메라로 보기</string>
+    <string name="devices_find">안경 찾기</string>
+    <string name="devices_wifi">안경 와이파이에 연결</string>
+    <string name="devices_turn">화면 돌리기</string>
+    <string name="devices_address">안경 주소</string>
+    <string name="devices_address_hint">예: 192.168.4.1</string>
+    <string name="devices_connect">이 주소에 연결</string>
+    <string name="devices_connect_to">%1$s에 연결</string>
+    <string name="devices_forget">안경 지우기</string>
+    <string name="devices_note">둘러보기, 찾기, 읽기는 안경 카메라를 써요. 걷기 모드는 거리를 잴 수 있는 휴대폰 카메라를 항상 써요.</string>
+</resources>

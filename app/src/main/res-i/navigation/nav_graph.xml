@@ -23,6 +23,10 @@
         android:name="com.nungil.shell.SettingsFragment"
         android:label="@string/nav_title_settings" />
     <fragment
+        android:id="@+id/devices"
+        android:name="com.nungil.devices.DevicesFragment"
+        android:label="@string/nav_title_devices" />
+    <fragment
         android:id="@+id/history"
         android:name="com.nungil.shell.HistoryFragment"
         android:label="@string/nav_title_history" />

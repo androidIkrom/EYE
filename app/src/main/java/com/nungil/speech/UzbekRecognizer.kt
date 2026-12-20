@@ -17,6 +17,7 @@ import android.util.Log
 import com.nungil.core.ui.RecognizerPolicy
 import com.nungil.core.voice.UzGrammar
 import com.nungil.core.voice.VoskResult
+import com.nungil.devices.AudioRoute
 import org.vosk.LibVosk
 import org.vosk.LogLevel
 import org.vosk.Model
@@ -176,7 +177,7 @@ class UzbekRecognizer(
         main.post { if (id == session) listener.what() }
     }
 
-    /** The phone's microphone, with the app's own voice taken out where the phone can do that. */
+    /** The phone's microphone or the headphones', with the app's own voice taken out where the phone can do that. */
     private class Microphone : PcmSource {
         // VoiceInput asks for the permission before it listens.
         @SuppressLint("MissingPermission")
@@ -197,6 +198,8 @@ class UzbekRecognizer(
             if (AcousticEchoCanceler.isAvailable()) {
                 echo = runCatching { AcousticEchoCanceler.create(record.audioSessionId)?.apply { enabled = true } }.getOrNull()
             }
+            // The headphones' own, when they are in use.
+            AudioRoute.input()?.let { record.preferredDevice = it }
             record.startRecording()
         }
 
