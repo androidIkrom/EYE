@@ -225,6 +225,41 @@ class DepthTest {
         assertFalse(r.first { it.zone == Zone.AHEAD }.blocked)
     }
 
+    /** A wall 2 m ahead was lost from 35° down and the app said "nothing close ahead" (the review, 2026-12-20). */
+    @Test fun aWallIsSeenHoweverThePhoneIsTilted() {
+        for (degrees in 0..50 step 5) for (wall in listOf(1f, 1.5f, 2f, 2.5f)) {
+            val pitch = -Math.toRadians(degrees.toDouble()).toFloat()
+            val depth = scene(pitch) { f -> if (f > wall) 3f else 0f }
+            val ahead = DepthObstacles.read(depth, w, h, GridGeometry(focal, pitch, h, 1.2f)).first { it.zone == Zone.AHEAD }
+            // Looking so far down that the wall is not in the picture is "not known", never "clear".
+            assertTrue("$degrees° down, wall at $wall m: ${ahead.blocked} ${ahead.validShare}", ahead.blocked || ahead.unknown)
+            if (degrees <= 40) {
+                assertTrue("$degrees° down, wall at $wall m", ahead.blocked && !ahead.unknown)
+                assertEquals("$degrees° down", wall, ahead.distanceM!!, 0.25f)
+            }
+        }
+    }
+
+    @Test fun anOpenFloorIsNoWallHoweverThePhoneIsTilted() {
+        for (degrees in 10..70 step 5) {
+            val pitch = -Math.toRadians(degrees.toDouble()).toFloat()
+            // Height guessed wrong by 15 cm too: the floor must not turn into a wall.
+            for (assumed in listOf(1.05f, 1.2f, 1.35f)) {
+                val ahead = DepthObstacles.read(scene(pitch) { 0f }, w, h, GridGeometry(focal, pitch, h, assumed)).first { it.zone == Zone.AHEAD }
+                assertFalse("$degrees° down at $assumed m", ahead.blocked)
+            }
+        }
+    }
+
+    @Test fun lookingAtTheFeetIsNotAClearWay() {
+        val low = GridGeometry(focal, -1.1f, h, 1.2f)
+        assertTrue(low.reachM < PhoneTilt.MIN_REACH_M)
+        assertTrue(DepthObstacles.read(scene(-1.1f) { 0f }, w, h, low).all { it.unknown })
+        val usual = GridGeometry(focal, -0.35f, h, 1.2f)
+        assertTrue(usual.reachM > 8f)
+        assertFalse(DepthObstacles.read(scene(-0.35f) { 0f }, w, h, usual).first { it.zone == Zone.AHEAD }.unknown)
+    }
+
     @Test fun aRealWallIsStillAWallWithGeometry() {
         val depth = scene(-0.3f) { f -> if (f > 1.5f) 3f else 0f }
         val ahead = DepthObstacles.read(depth, w, h, geometry(depth, -0.3f)).first { it.zone == Zone.AHEAD }

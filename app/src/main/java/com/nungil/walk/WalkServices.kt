@@ -10,7 +10,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.location.LocationManagerCompat
+import com.nungil.core.walk.Beacon
 import com.nungil.core.walk.LatLon
+import com.nungil.core.walk.Navigator
 import com.nungil.core.walk.NearbyPlaces
 import com.nungil.core.walk.OrsJson
 import com.nungil.core.walk.Place
@@ -104,6 +106,16 @@ class LocationTracker(context: Context, private val onFix: (LatLon) -> Unit) : L
     var fixAtMs: Long? = null
         private set
 
+    /** When the last fix good enough to guide by ([Navigator.MAX_ACCURACY_M]) was measured (FixWatch). */
+    @Volatile
+    var goodFixAtMs: Long? = null
+        private set
+
+    private var gpsAtMs: Long? = null
+
+    /** The last fix handed to [onFix]. */
+    private var told: LatLon? = null
+
     /** When the location updates were started (elapsed realtime, ms); null while they are stopped. See FixAge.usable. */
     @Volatile
     var liveSinceMs: Long? = null
@@ -115,6 +127,7 @@ class LocationTracker(context: Context, private val onFix: (LatLon) -> Unit) : L
     @SuppressLint("MissingPermission")
     fun start() {
         if (liveSinceMs == null) liveSinceMs = SystemClock.elapsedRealtime()
+        told = null
         for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
             if (!runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)) continue
             runCatching {
@@ -125,7 +138,7 @@ class LocationTracker(context: Context, private val onFix: (LatLon) -> Unit) : L
                         fixAtMs = it.elapsedRealtimeNanos / 1_000_000
                     }
                 }
-                manager.requestLocationUpdates(provider, INTERVAL_MS, MIN_DISTANCE_M, this, Looper.getMainLooper())
+                manager.requestLocationUpdates(provider, INTERVAL_MS, 0f, this, Looper.getMainLooper())
             }.onFailure { Log.w(TAG, "location $provider", it) }
         }
     }
@@ -136,10 +149,21 @@ class LocationTracker(context: Context, private val onFix: (LatLon) -> Unit) : L
     }
 
     override fun onLocationChanged(location: Location) {
+        val at = location.elapsedRealtimeNanos / 1_000_000
+        if (location.provider == LocationManager.GPS_PROVIDER) {
+            gpsAtMs = at
+        } else if (gpsAtMs?.let { at - it < GPS_RULES_MS } == true) {
+            // The network's place is rougher: between two GPS fixes it would throw the walker past a turn.
+            return
+        }
         val p = LatLon(location.latitude, location.longitude)
         last = p
         accuracyM = if (location.hasAccuracy()) location.accuracy else 0f
-        fixAtMs = location.elapsedRealtimeNanos / 1_000_000
+        fixAtMs = at
+        if (accuracyM <= Navigator.MAX_ACCURACY_M) goodFixAtMs = at
+        // The updates come every second, standing still too: that is how a lost GPS is told from a walker who waits.
+        if (told?.let { Beacon.distanceMetres(it, p) < MIN_DISTANCE_M } == true) return
+        told = p
         onFix(p)
     }
 
@@ -151,7 +175,8 @@ class LocationTracker(context: Context, private val onFix: (LatLon) -> Unit) : L
     private companion object {
         const val TAG = "Nungil"
         const val INTERVAL_MS = 1_000L
-        const val MIN_DISTANCE_M = 1f
+        const val MIN_DISTANCE_M = 1.0
+        const val GPS_RULES_MS = 10_000L
     }
 }
 

@@ -1,5 +1,7 @@
 package com.nungil.core.devices
 
+import com.nungil.core.voice.Negation
+
 /**
  * Commands and questions about the glasses and the headphones, on any screen. Only whole sentences count: "find my
  * glasses" looks for a pair of glasses on the table.
@@ -19,6 +21,7 @@ enum class DeviceAsk {
         private val HEADSET = setOf("headphones", "headphone", "headset", "earphones", "earphone", "earbuds", "earbud", "bluetooth")
 
         fun of(text: String): DeviceAsk? {
+            if (Negation.of(text)) return null
             if (text.any { it in '가'..'힣' }) return ofKorean(text)
             val w = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() && it !in FILLERS }
                 .map { if (it in GLASSES) "glasses" else if (it in HEADSET) "headset" else it }

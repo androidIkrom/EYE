@@ -31,6 +31,52 @@ class RouteTest {
         return Route(steps, line, 300f, Place("home", destination ?: line.last()))
     }
 
+    // ---- the review of 2026-12-20 ---------------------------------------------------------------------
+
+    /** Two left turns 10 m apart: the same words, 8 s later. */
+    @Test fun theSecondOfTwoEqualTurnsIsToldToo() {
+        val line = listOf(at(0.0, 0.0), at(100.0, 0.0), at(100.0, 10.0), at(0.0, 10.0))
+        val steps = listOf(step(OrsJson.DEPART_TYPE, 0, line), step(0, 1, line), step(0, 2, line), step(OrsJson.ARRIVE_TYPE, 3, line))
+        val nav = Navigator(Route(steps, line, 210f, Place("home", line.last())), null, Lang.UZ)
+        val walk = (60..100).map { at(it.toDouble(), 0.0) } + (1..10).map { at(100.0, it.toDouble()) } + (99 downTo 80).map { at(it.toDouble(), 10.0) }
+        val turns = walk.mapIndexedNotNull { i, p -> nav.update(i * 800L, p) as? Announcement.Turn }
+        assertEquals(listOf(Side.LEFT, Side.LEFT), turns.map { it.side })
+    }
+
+    @Test fun howNearIsArrived() {
+        assertEquals(15.0, Navigator.arrivalRadius(0f)!!, 0.0)
+        assertEquals(22.0, Navigator.arrivalRadius(22f)!!, 0.0)
+        assertEquals(30.0, Navigator.arrivalRadius(45f)!!, 0.0)
+        assertNull(Navigator.arrivalRadius(120f))
+    }
+
+    /** The place is 60 m off the end of the street: no new route again and again, and it is still arrived at. */
+    @Test fun aPlaceOffTheStreetIsReached() {
+        val nav = Navigator(route(destination = at(200.0, 160.0)), null, Lang.EN)
+        val walk = (0..100 step 2).map { at(it.toDouble(), 0.0) } + (2..100 step 2).map { at(100.0, it.toDouble()) } +
+            (102..200 step 2).map { at(it.toDouble(), 100.0) } + (102..160 step 2).map { at(200.0, it.toDouble()) }
+        val said = walk.mapIndexedNotNull { i, p -> nav.update(i * 1_600L, p) }
+        assertEquals(0, said.count { it is Announcement.OffRoute || it is Announcement.WrongWay })
+        assertEquals(1, said.count { it is Announcement.RoadEnd })
+        assertTrue(said.last() is Announcement.Arrived)
+        assertEquals("The route ends here. home is 60 metres further, on your left.", said.first { it is Announcement.RoadEnd }.text)
+    }
+
+    /** Walking away from the end of the street, not to the place, is off the route as before. */
+    @Test fun leavingFromTheEndOfTheStreetIsOffTheRoute() {
+        val nav = Navigator(route(destination = at(200.0, 160.0)), null, Lang.EN)
+        listOf(at(150.0, 100.0), at(196.0, 100.0)).forEachIndexed { i, p -> nav.update(i * 1_000L, p) }
+        val said = (1..6).mapNotNull { nav.update(10_000L + it * 1_000L, at(200.0, 60.0 - it * 10)) }
+        assertTrue(said.any { it is Announcement.OffRoute })
+    }
+
+    @Test fun aNameWithANumberInItIsAnotherPlace() {
+        for (name in listOf("Second City Hospital", "First Street", "Third Bakery", "두 번째 병원")) assertEquals(GoAnswer.Other(name), GoAnswer.of(name))
+        for (pick in listOf("second", "the second one", "number two", "second place please", "go to the second one", "take me to the second one", "두 번째", "두 번째로", "두 번째 걸로 해 줘")) {
+            assertEquals(pick, GoAnswer.Pick(1), GoAnswer.of(pick))
+        }
+    }
+
     // ---- request and response --------------------------------------------------------------------
     @Test fun requestPutsLongitudeFirst() {
         val body = JSONObject(OrsJson.routeRequest(LatLon(37.55, 126.97), LatLon(37.56, 126.98)))

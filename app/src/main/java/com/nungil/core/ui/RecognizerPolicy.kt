@@ -1,6 +1,7 @@
 package com.nungil.core.ui
 
 import com.nungil.contract.Lang
+import com.nungil.core.voice.Negation
 
 enum class ListenAction { RETRY, STOP_NO_PERMISSION, FALL_BACK_TO_ENGLISH }
 
@@ -106,6 +107,8 @@ class RecognizerPolicy {
          */
         fun choose(guesses: List<String>, understood: (String) -> Boolean): String {
             val heard = guesses.map { it.trim() }.filter { it.isNotEmpty() }
+            // "Don't delete it" first and "delete it" among the rest: the user said not to.
+            heard.firstOrNull()?.let { if (Negation.of(it)) return it }
             return heard.firstOrNull(understood) ?: heard.firstOrNull().orEmpty()
         }
 

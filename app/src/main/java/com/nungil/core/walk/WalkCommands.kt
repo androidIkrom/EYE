@@ -1,5 +1,7 @@
 package com.nungil.core.walk
 
+import com.nungil.core.voice.Negation
+
 /** Walk-mode voice commands that carry a place name. Parsed before the general command parser. */
 sealed interface WalkCommand {
     data class GoTo(val place: String) : WalkCommand
@@ -47,7 +49,7 @@ object WalkCommands {
 
     fun parse(text: String, isScreenWord: (String) -> Boolean = { false }): WalkCommand? {
         val t = text.trim().trimEnd('.', '!', '?', ',').trim()
-        if (t.isEmpty()) return null
+        if (t.isEmpty() || Negation.of(t)) return null
         if (t.lowercase() in GO_MODE) return WalkCommand.GoMode
         // "Nearest bus stop", "find the nearest pharmacy": before "find" is a search for an object.
         PlaceQuery.command(t)?.let { return WalkCommand.GoTo(it) }

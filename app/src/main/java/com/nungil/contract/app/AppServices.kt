@@ -16,6 +16,9 @@ interface Speaker {
     /** Drop everything queued and speak [text] immediately. */
     fun sayNow(text: String)
 
+    /** [sayNow] for a danger at the next step: spoken even while the user, or somebody nearby, is talking. */
+    fun warnNow(text: String) = sayNow(text)
+
     /** Flush the queue, speak [text], then call [onDone] on the main thread (after 15 s at most). */
     fun sayFinal(text: String, onDone: () -> Unit = {})
 

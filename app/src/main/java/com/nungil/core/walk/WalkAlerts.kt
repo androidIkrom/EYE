@@ -10,7 +10,8 @@ enum class AlertKind { FLOOR, HAZARD, GROUND, LIGHT, DEPTH, SAVED, SIGN, CODE, N
  * said again while it lasts, so only changes are spoken. Alerts about the same [topic] (e.g. "hazard:car")
  * are said once per topic window (Announcer) unless the thing got closer; [level] is how far away it
  * is (steps or metres as spoken, 0 = very close, [FAR] = unknown). [ahead]: it is about what is straight
- * ahead, which is said before anything to the left or right and cuts into a sentence.
+ * ahead, which is said before anything to the left or right and cuts into a sentence. [critical]: the next
+ * steps depend on it, so it is said even while somebody is talking to the microphone.
  */
 data class Alert(
     val kind: AlertKind,
@@ -20,9 +21,13 @@ data class Alert(
     val topic: String? = null,
     val level: Int = FAR,
     val ahead: Boolean = false,
+    val critical: Boolean = false,
 ) {
     companion object {
         const val FAR = Int.MAX_VALUE
+
+        /** Ahead and at most this many steps away is [critical]. */
+        const val CRITICAL_LEVEL = 2
     }
 }
 

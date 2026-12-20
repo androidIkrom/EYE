@@ -7,6 +7,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
+import kotlin.math.tan
 
 enum class Zone { LEFT, AHEAD, RIGHT }
 
@@ -25,6 +26,21 @@ class GridGeometry(val focalPx: Float, val pitchRad: Float, height: Int, val cam
             alpha[r] = beta - pitchRad
             rayScale[r] = 1f / cos(beta)
         }
+    }
+
+    /**
+     * How far ahead something [DepthObstacles.OBSTACLE_MIN_HEIGHT_M] high is still in the picture: a phone tilted far
+     * down sees only the floor at the feet, and a wall beyond this is not in view at all. Infinite when the top of the
+     * picture looks level or up.
+     */
+    val reachM: Float = alpha.firstOrNull()?.takeIf { it > 0.01f }
+        ?.let { (cameraHeightM - DepthObstacles.OBSTACLE_MIN_HEIGHT_M).coerceAtLeast(0f) / tan(it) } ?: Float.POSITIVE_INFINITY
+
+    /** The first row of the band that begins at row [top] on an upright phone: tilted down, the same heights are higher up. */
+    fun bandTop(top: Int): Int {
+        if (pitchRad >= 0f || top <= 0) return top
+        val level = alpha[top] + pitchRad
+        return (0..top).first { alpha[it] >= level }
     }
 
     /** Horizontal distance to the point seen in row [row] at axis depth [z]. */
@@ -131,6 +147,10 @@ data class ZoneReading(val zone: Zone, val blocked: Boolean, val distanceM: Floa
  * Walls and doors from a screen-shaped depth grid in metres (row-major, 0 or NaN = no reading):
  * the band 30–62 % down the image, a third blocked when 40 % of its readings are within 3 m
  * (build guide §7). Readings beyond 8 m count as far.
+ *
+ * A phone held tilted down fills that band with floor. So the band begins higher up the picture then, where the
+ * walls are, and the floor is left out of the 40 %: counted in, a wall 2 m ahead was lost at 35° and the app said
+ * "nothing close ahead" (the review, 2026-12-20).
  */
 object DepthObstacles {
     /**
@@ -148,6 +168,9 @@ object DepthObstacles {
     const val MAX_M = 8f
     const val NEAR_M = 3f
     const val BLOCKED_SHARE = 0.4f
+
+    /** Beside a lot of floor, this much of the band has to be near: a few noisy cells are no wall. */
+    const val MIN_NEAR_SHARE = 0.1f
     const val UNKNOWN_SHARE = 0.2f
 
     /** With geometry, points lower than this are floor, not obstacles (a phone tilted down sees the floor in the band). */
@@ -155,17 +178,20 @@ object DepthObstacles {
 
     /**
      * Readings closer than MIN_M count as "very close" at MIN_M: right in front of a wall depth gets
-     * small, not invalid. With [geometry], floor points are ignored and distances are horizontal.
+     * small, not invalid. With [geometry], floor points are ignored and distances are horizontal, and a third where
+     * nothing is near is "unknown" when the phone looks too far down to see as far as [NEAR_M].
      */
     fun read(depthM: FloatArray, width: Int, height: Int, geometry: GridGeometry? = null): List<ZoneReading> {
         require(width > 0 && height > 0 && depthM.size == width * height) { "grid is $width x $height but has ${depthM.size} values" }
-        val top = (height * BAND_TOP).toInt()
+        val top = (height * BAND_TOP).toInt().let { geometry?.bandTop(it) ?: it }
+        val tooLow = geometry != null && geometry.reachM < NEAR_M
         val bottom = ceil(height * BAND_BOTTOM).toInt().coerceAtMost(height)
         return Zone.entries.mapIndexed { i, zone ->
             val x0 = width * i / 3
             val x1 = width * (i + 1) / 3
             var total = 0
             var valid = 0
+            var floor = 0
             val near = ArrayList<Float>()
             for (y in top until bottom) for (x in x0 until x1) {
                 total++
@@ -176,16 +202,19 @@ object DepthObstacles {
                 if (raw > MAX_M) continue
                 val z = raw.coerceAtLeast(MIN_M)
                 val distance = if (geometry != null) {
-                    if (geometry.heightAt(y, z) < OBSTACLE_MIN_HEIGHT_M) continue
+                    if (geometry.heightAt(y, z) < OBSTACLE_MIN_HEIGHT_M) {
+                        floor++
+                        continue
+                    }
                     geometry.forward(y, z).coerceAtLeast(MIN_M)
                 } else {
                     z
                 }
                 if (distance < NEAR_M) near.add(distance)
             }
-            val blocked = valid > 0 && near.size >= valid * BLOCKED_SHARE
+            val blocked = near.isNotEmpty() && near.size >= (valid - floor) * BLOCKED_SHARE && near.size >= valid * MIN_NEAR_SHARE
             val distance = if (blocked) near.sorted()[(near.size - 1) / 4] else null
-            ZoneReading(zone, blocked, distance, if (total == 0) 0f else valid.toFloat() / total)
+            ZoneReading(zone, blocked, distance, if (total == 0 || tooLow && !blocked) 0f else valid.toFloat() / total)
         }
     }
 }

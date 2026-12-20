@@ -233,6 +233,11 @@ class TtsSpeaker(
         }
     }
 
+    override fun warnNow(text: String) = onMain {
+        // Any talk near the microphone holds the voice back, up to 10 s: too long for a wall two steps away.
+        if (state == State.STARTING) sayNow(text) else queue.now(text)?.let { speak(it, TextToSpeech.QUEUE_FLUSH) }
+    }
+
     override fun sayFinal(text: String, onDone: () -> Unit) = onMain {
         finishFinal()
         if (state == State.STARTING || held) {

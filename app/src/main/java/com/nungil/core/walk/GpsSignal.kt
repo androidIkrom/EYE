@@ -47,3 +47,51 @@ object FixAge {
     fun usable(fixAtMs: Long?, liveSinceMs: Long?, nowMs: Long): Boolean =
         fixAtMs != null && (fresh(fixAtMs, nowMs) || liveSinceMs != null && fixAtMs >= liveSinceMs)
 }
+
+/**
+ * Whether the walker's place is still known while a route runs. The last fix stays there when the GPS is gone (an
+ * underpass, between tall houses), and "go straight ahead" went on from it without a word (the review, 2026-12-20).
+ * Lost after [LOST_AFTER_MS] without a good fix; known again only after [STEADY_MS] of fresh ones, so a single rough
+ * fix now and then does not bring the directions back.
+ */
+class FixWatch {
+    enum class Event { LOST, BACK }
+
+    var lost = false
+        private set
+    private var saidAt = 0L
+    private var freshSince: Long? = null
+
+    /** [goodFixAt]: when the last fix good enough to guide by was measured, null for none. */
+    fun update(nowMs: Long, goodFixAt: Long?): Event? {
+        val age = if (goodFixAt == null) Long.MAX_VALUE else nowMs - goodFixAt
+        if (!lost) {
+            if (age <= LOST_AFTER_MS) return null
+            lost = true
+            freshSince = null
+            saidAt = nowMs
+            return Event.LOST
+        }
+        if (age > FRESH_MS) {
+            freshSince = null
+            if (nowMs - saidAt < REMIND_MS) return null
+            saidAt = nowMs
+            return Event.LOST
+        }
+        if (nowMs - (freshSince ?: nowMs.also { freshSince = it }) < STEADY_MS) return null
+        reset()
+        return Event.BACK
+    }
+
+    fun reset() {
+        lost = false
+        freshSince = null
+    }
+
+    companion object {
+        const val LOST_AFTER_MS = 15_000L
+        const val FRESH_MS = 4_000L
+        const val STEADY_MS = 5_000L
+        const val REMIND_MS = 60_000L
+    }
+}

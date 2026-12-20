@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import com.google.ar.core.TrackingFailureReason
 import com.nungil.BuildConfig
 import com.nungil.R
@@ -48,7 +49,9 @@ import com.nungil.core.walk.GoProgress
 import com.nungil.core.walk.GoQuestion
 import com.nungil.core.walk.GoAnswer
 import com.nungil.core.walk.GoState
+import com.nungil.core.walk.CameraWatch
 import com.nungil.core.walk.FixAge
+import com.nungil.core.walk.FixWatch
 import com.nungil.core.walk.GpsSignal
 import com.nungil.core.walk.LatLon
 import com.nungil.core.walk.Navigator
@@ -115,6 +118,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private val goTicker = object : Runnable {
         override fun run() {
             if (_binding == null || !goMode) return
+            watchGps()
             updateDirection()
             goUpdate()
             goDirection()
@@ -168,6 +172,39 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private val direction = GoProgress(everyMs = DIRECTION_EVERY_MS)
     private val pace = GoPace()
     private val gps = GpsSignal()
+    private val fixWatch = FixWatch()
+
+    // Whether any picture still comes; nobody else would say it when none does.
+    private val cameraWatch = CameraWatch()
+    private var lastBlindSaidAt = Long.MIN_VALUE / 2
+
+    /** This phone measures depth, but measuring did not start. */
+    private var depthFailed = false
+    private val cameraTicker = object : Runnable {
+        override fun run() {
+            if (_binding == null) return
+            val expected = running && hasPermission(Manifest.permission.CAMERA) && (glRunning || cameraSession != null) && binding.walkingCameraCard.isShown
+            when (cameraWatch.update(SystemClock.elapsedRealtime(), expected, lastReportAt)) {
+                CameraWatch.Event.LOST -> {
+                    Log.w(TAG, "Walk: no picture worked out for ${SystemClock.elapsedRealtime() - lastReportAt} ms")
+                    // The last beeps were about a wall nobody measures any more.
+                    services.beeper.stop()
+                    services.haptics.buzz(Buzz.ERROR)
+                    warn(WalkPhrases.cameraLost(services.lang))
+                }
+                // Back without depth is not all back: said together, or "works again" would promise the walls too.
+                CameraWatch.Event.BACK ->
+                    say(listOfNotNull(WalkPhrases.cameraBack(services.lang), WalkPhrases.depthFailed(services.lang).takeIf { depthFailed }).joinToString(" "))
+                null -> Unit
+            }
+            if (expected && cameraWatch.shouldRestart(SystemClock.elapsedRealtime())) {
+                stopCamera()
+                newPreviewSurface()
+                startCamera()
+            }
+            main.postDelayed(this, WATCHDOG_EVERY_MS)
+        }
+    }
     private var beaconApproach = GoApproach()
     private var beaconStartM: Float? = null
     private var rerouting = false
@@ -317,11 +354,15 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             askCamera.launch(Manifest.permission.CAMERA)
         }
         startSteps()
+        main.removeCallbacks(cameraTicker)
+        main.postDelayed(cameraTicker, WATCHDOG_EVERY_MS)
         if ((navigator != null || target != null || onFirstFix != null) && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) location.start()
     }
 
     override fun onStop() {
         sensorManager().unregisterListener(stepListener)
+        main.removeCallbacks(cameraTicker)
+        cameraWatch.update(0L, expected = false, lastReportAt = 0L)
         stopCamera()
         heading.stop()
         location.stop()
@@ -352,6 +393,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         when (a.open(userRequestedInstall = !installRequested)) {
             ArCamera.Status.INSTALLING -> {
                 installRequested = true
+                say(WalkPhrases.needArCore(services.lang))
                 return
             }
             ArCamera.Status.UNSUPPORTED -> {
@@ -361,9 +403,10 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             ArCamera.Status.READY -> Unit
         }
         if (!a.resume()) {
-            startFallback()
+            startFallback(failed = true)
             return
         }
+        depthFailed = false
         renderer.depthEnabled = a.depthSupported
         renderer.semanticsEnabled = a.semanticsSupported
         cameraStartedAt = SystemClock.elapsedRealtime()
@@ -383,8 +426,15 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     }
 
     /** Build guide §16: without depth, walk mode keeps the detector hazards and drops wall and step warnings. */
-    private fun startFallback() {
-        noDepth()
+    private fun startFallback(failed: Boolean = false) {
+        depthFailed = failed
+        if (failed) {
+            status(getString(R.string.walking_status_no_depth))
+            // While the camera is lost it is started again and again; that is said when it is back.
+            if (!cameraWatch.lost) say(WalkPhrases.depthFailed(services.lang))
+        } else {
+            noDepth()
+        }
         binding.walkingGl.visibility = View.GONE
         binding.walkingPreview.visibility = View.VISIBLE
         cameraSession = CameraSession(
@@ -394,8 +444,28 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
                 facing = Facing.BACK, detect = true, keepBitmap = true, minScore = FALLBACK_MIN_SCORE, phoneOnly = true,
             ),
             onFrame = { frame -> vision.submitCameraFrame(frame) },
-            onError = { },
+            onError = { cannotRecognise() },
         ).also { it.start() }
+    }
+
+    /**
+     * Out of the window and back, the preview gets a new surface. The old one stays connected to a camera service that
+     * died, and the next camera is refused it ("connect: already connected", seen on the emulator).
+     */
+    private fun newPreviewSurface() {
+        val preview = binding.walkingPreview
+        val parent = preview.parent as? ViewGroup ?: return
+        val index = parent.indexOfChild(preview)
+        parent.removeViewAt(index)
+        parent.addView(preview, index)
+    }
+
+    /** The camera session failed at something: a picture, or the detector for good. Not said for every picture. */
+    private fun cannotRecognise() {
+        val now = SystemClock.elapsedRealtime()
+        if (_binding == null || now - lastBlindSaidAt < BLIND_EVERY_MS) return
+        lastBlindSaidAt = now
+        say(WalkPhrases.cannotRecognise(services.lang))
     }
 
     private fun noDepth() {
@@ -424,25 +494,32 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     // ---- what to say ------------------------------------------------------------------------------
 
     private fun onReport(report: WalkReport) {
-        if (_binding == null) return
+        // One still on its way when the screen was left would start the beeps again in the background.
+        if (_binding == null || !viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         lastReportAt = SystemClock.elapsedRealtime()
         if (!running) return
         val now = lastReportAt
         services.beeper.pulse(WalkBeep.intervalMs(report.beepM))
-        if (WalkBeep.vibrate(report.beepM) && now - lastBuzzAt >= BUZZ_EVERY_MS) {
+        if ((WalkBeep.vibrate(report.beepM) || report.dropM != null) && now - lastBuzzAt >= BUZZ_EVERY_MS) {
             lastBuzzAt = now
             services.haptics.buzz(Buzz.OBSTACLE)
         }
         beaconArrival()
         val candidates = report.alerts + listOfNotNull(pendingNav)
         announcer.choose(now, candidates.map { it.toNotice() })?.let { chosen ->
-            val kind = candidates.firstOrNull { it.key == chosen.key }?.kind
-            android.util.Log.i("Nungil", "Walk said [$kind ${chosen.key}] ${chosen.text}")
+            val alert = candidates.firstOrNull { it.key == chosen.key }
+            android.util.Log.i("Nungil", "Walk said [${alert?.kind} ${chosen.key}] ${chosen.text}")
             if (chosen.key == pendingNav?.key) pendingNav = null
             // Never queued (see Announcer): the newest sentence replaces the one being said.
-            services.speaker.sayNow(chosen.text)
+            if (alert?.critical == true) services.speaker.warnNow(chosen.text) else services.speaker.sayNow(chosen.text)
             _binding?.walkingAnnouncement?.text = chosen.text
         }
+    }
+
+    private fun warn(text: String) {
+        announcer.said(SystemClock.elapsedRealtime(), text)
+        services.speaker.warnNow(text)
+        _binding?.walkingAnnouncement?.text = text
     }
 
     /**
@@ -452,13 +529,15 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
      */
     private fun beaconArrival() {
         val place = target ?: return
-        if (navigator != null) return
+        if (navigator != null || fixWatch.lost) return
         val here = location.last ?: return
-        if (Beacon.distanceMetres(here, place.point) <= arrivalRadius()) arrived(place)
+        if (!FixAge.fresh(location.goodFixAtMs, SystemClock.elapsedRealtime())) return
+        if (near(here, place)) arrived(place)
     }
 
-    /** Within 15 m, or within the GPS accuracy when that is worse (indoors it often is). */
-    private fun arrivalRadius(): Double = maxOf(Navigator.ARRIVED_M, location.accuracyM.toDouble())
+    /** Within 15 m, or a little more when the fix is worse (indoors it often is): Navigator.arrivalRadius. */
+    private fun near(here: LatLon, place: Place): Boolean =
+        Navigator.arrivalRadius(location.accuracyM)?.let { Beacon.distanceMetres(here, place.point) <= it } == true
 
     /** Arrival is always said at once, never queued behind other alerts, with the side the place is on. */
     private fun arrived(place: Place) {
@@ -467,6 +546,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         target = null
         pendingNav = null
         lastNav = null
+        rerouting = false
+        fixWatch.reset()
         progress.stop()
         direction.stop()
         location.stop()
@@ -896,8 +977,25 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         binding.walkingMain.setTextColor(c.resolveColorAttr(fg))
     }
 
+    /** Says when the place of the walker is not known any more, and when it is again. Nothing is told from an old fix. */
+    private fun watchGps() {
+        if (!navigating()) {
+            fixWatch.reset()
+            return
+        }
+        when (fixWatch.update(SystemClock.elapsedRealtime(), location.goodFixAtMs)) {
+            FixWatch.Event.LOST -> {
+                Log.i(TAG, "Go: no good fix any more")
+                queueNavigation(RoutePhrases.gpsLost(services.lang))
+            }
+            FixWatch.Event.BACK -> queueNavigation(RoutePhrases.gpsBack(services.lang))
+            null -> Unit
+        }
+    }
+
     /** Arrow toward the next turn (or the destination), next instruction, distances. */
     private fun updateDirection() {
+        if (fixWatch.lost) return
         val here = location.last ?: return
         val lang = services.lang
         val state: GoState = navigator?.peek(here) ?: target?.let { t ->
@@ -957,6 +1055,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             Log.i(TAG, String.format(Locale.US, "Go GPS weak: %.0f m", location.accuracyM))
             queueNavigation(RoutePhrases.gpsWeak(services.lang))
         }
+        // Too rough to tell which street the walker is in: it would pass turns and find them "off the route".
+        if (location.accuracyM > Navigator.MAX_ACCURACY_M) return
         val nav = navigator
         if (nav == null) {
             beaconFix(p, now)
@@ -990,6 +1090,8 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
 
     /** By beacon (no route): the walker's speed from the shrinking distance, and the destination on the way in. */
     private fun beaconFix(p: LatLon, now: Long) {
+        // With every fix, not only with every picture: a place is reached without a camera too.
+        beaconArrival()
         val place = target ?: return
         if (routeMissing && !rerouting && now - routeAskedAt >= ASK_AGAIN_MS && gate.allow(now)) fetchRoute(p, place, reroute = true)
         val metres = Beacon.distanceMetres(p, place.point).toFloat()
@@ -1002,6 +1104,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
 
     /** The minute update: distance and time left, when GoProgress says it is time (spec §1). */
     private fun goUpdate() {
+        if (fixWatch.lost) return
         val place = target ?: return
         val here = location.last ?: return
         val now = SystemClock.elapsedRealtime()
@@ -1030,6 +1133,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
      * sentence or answer moves it 10 s on. Not while a new route is fetched, nor without a compass heading.
      */
     private fun goDirection() {
+        if (fixWatch.lost) return
         val place = target ?: return
         val here = location.last ?: return
         val h = heading.headingDeg ?: return
@@ -1065,6 +1169,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             else -> {
                 val place = target ?: return reply(RoutePhrases.noRouteRunning(lang))
                 val here = location.last ?: return reply(WalkPhrases.waitingForLocation(lang))
+                if (fixWatch.lost && question != GoQuestion.REPEAT && question != GoQuestion.OVERVIEW) return reply(RoutePhrases.gpsLost(lang))
                 val state = navigator?.peek(here) ?: Beacon.distanceMetres(here, place.point).toFloat().let { d ->
                     GoState(place.point, RoutePhrases.headTo(place.name, lang), d, d, final = true)
                 }
@@ -1164,7 +1269,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
     private fun startNavigation(name: String, here: LatLon, heard: List<String> = listOf(name)) {
         val lang = services.lang
         val saved = if (PlaceQuery.of(name).isCommand) null else places.find(name)
-        if (saved != null && Beacon.distanceMetres(here, saved.point) <= arrivalRadius()) {
+        if (saved != null && near(here, saved)) {
             say(WalkPhrases.alreadyAt(saved.name, lang))
             return
         }
@@ -1243,8 +1348,19 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
             beaconTo(place)
             return
         }
+        if (!reroute) {
+            // The old route would go on telling its turns, and at its end "you have arrived" at the new place.
+            navigator = null
+            pendingNav = null
+            lastNav = null
+            routeMissing = false
+            beaconApproach = GoApproach()
+            beaconStartM = null
+            pace.restart()
+        }
         target = place
-        if (reroute) rerouting = true
+        // Until the answer is here no direction is said, for a new place either.
+        rerouting = true
         routeAskedAt = SystemClock.elapsedRealtime()
         network.execute {
             val result = src.route(from, place)
@@ -1370,6 +1486,7 @@ class WalkFragment : Fragment(), VoiceHandler, CameraScreen {
         const val FAR_KM = 300
         const val FALLBACK_MIN_SCORE = 0.5f
         const val WATCHDOG_EVERY_MS = 1_000L
+        const val BLIND_EVERY_MS = 60_000L
         const val GO_TICK_MS = 200L
         const val DIRECTION_EVERY_MS = 10_000L
 

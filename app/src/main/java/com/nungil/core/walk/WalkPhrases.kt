@@ -201,6 +201,41 @@ object WalkPhrases {
             "Masofani o‘lchash uchun juda qorong‘i. Devor va zinalar haqida ogohlantira olmayman, sekin yuring.",
         )
 
+    /** The phone looks down at the feet: walls are out of the picture. */
+    fun raisePhone(lang: Lang): String =
+        lang.pick(
+            "Raise the phone. I only see the floor.",
+            "휴대폰을 들어 주세요. 바닥만 보여요.",
+            "Telefonni ko‘taring. Faqat yerni ko‘ryapman.",
+        )
+
+    /** No pictures come any more: nothing at all can be said about the way. */
+    fun cameraLost(lang: Lang): String =
+        lang.pick(
+            "The camera is not working. I can't warn you about obstacles. Please stop.",
+            "카메라가 작동하지 않아요. 장애물을 알려 드릴 수 없으니 멈춰 주세요.",
+            "Kamera ishlamayapti. To‘siqlar haqida ogohlantira olmayman. To‘xtab turing.",
+        )
+
+    fun cameraBack(lang: Lang): String =
+        lang.pick("The camera works again.", "카메라가 다시 작동해요.", "Kamera yana ishlayapti.")
+
+    /** The detector does not run: people and vehicles are not seen, walls and steps still are. */
+    fun cannotRecognise(lang: Lang): String =
+        lang.pick(
+            "I can't recognise people and vehicles right now.",
+            "지금은 사람과 차를 알아볼 수 없어요.",
+            "Hozir odam va mashinalarni taniy olmayapman.",
+        )
+
+    /** Measuring did not start though this phone can do it: not the same as [noDepth]. */
+    fun depthFailed(lang: Lang): String =
+        lang.pick(
+            "Distance measuring did not start. I can't warn you about walls, steps or stairs.",
+            "거리 측정이 시작되지 않았어요. 벽과 턱, 계단을 알려 드릴 수 없어요.",
+            "Masofani o‘lchash ishga tushmadi. Devor, pog‘ona va zinalar haqida ogohlantira olmayman.",
+        )
+
     fun depthBack(lang: Lang): String =
         lang.pick("I can measure distance again.", "다시 거리를 잴 수 있어요.", "Yana masofani o‘lchay olaman.")
 

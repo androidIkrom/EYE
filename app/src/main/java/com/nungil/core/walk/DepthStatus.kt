@@ -50,7 +50,7 @@ class DepthStatus {
         return when {
             dark -> Alert(AlertKind.DEPTH, "depth:dark:$round", WalkPhrases.tooDark(lang))
             // A possible wall is about what is straight ahead: it is said at once, before anything else.
-            blankAhead -> Alert(AlertKind.DEPTH, "depth:blank:$round", WalkPhrases.blankAhead(lang), ahead = true)
+            blankAhead -> Alert(AlertKind.DEPTH, "depth:blank:$round", WalkPhrases.blankAhead(lang), ahead = true, critical = true)
             else -> Alert(AlertKind.DEPTH, "depth:lost:$round", WalkPhrases.depthLost(lang))
         }
     }

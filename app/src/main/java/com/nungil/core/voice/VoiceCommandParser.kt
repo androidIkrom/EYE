@@ -38,6 +38,7 @@ object VoiceCommandParser {
         if (original.isEmpty()) return VoiceCommand.Unknown("")
         val s = Said(original)
         if (s.words.size > MAX_COMMAND_WORDS) return VoiceCommand.Unknown(original)
+        if (Negation.of(text)) return if (dontListen(s)) VoiceCommand.StopListening else VoiceCommand.Unknown(original)
         return micOff(s)
             ?: search(s)
             ?: question(s)
@@ -72,6 +73,8 @@ object VoiceCommandParser {
 
         fun ko(vararg k: String): Boolean = k.any { compact.contains(it) }
     }
+
+    private fun dontListen(s: Said): Boolean = s.seq("dont", "listen") || s.seq("do", "not", "listen") || s.ko("듣지마", "듣지말")
 
     // 1 ------------------------------------------------------------------------------------------------
     private fun micOff(s: Said): VoiceCommand? {

@@ -147,8 +147,12 @@ object UzGrammar {
      * ("aytish" in a talk woke the app, 2026-12-19).
      */
     fun guesses(free: List<String>, heard: String): List<String> {
-        val command = command(heard)?.takeIf { trusted(it, free) }
-        val kept = free.filterIndexed { i, guess -> i == 0 || command == WAKE || UzCommands.english(guess) != "eye" }
+        // "O'chirma" was said: neither the dictionary's "o'chir" nor a lower guess with it is the command.
+        val dont = free.firstOrNull()?.let { UzCommands.negated(it) } == true
+        val command = command(heard)?.takeIf { trusted(it, free) && (!dont || UzCommands.negated(it)) }
+        val kept = free.filterIndexed { i, guess ->
+            i == 0 || (command == WAKE || UzCommands.english(guess) != "eye") && (!dont || UzCommands.negated(guess))
+        }
         return when {
             command == null -> kept
             nearly(command, free) -> (listOf(command) + kept).distinct()

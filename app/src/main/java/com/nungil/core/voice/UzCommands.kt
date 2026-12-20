@@ -57,7 +57,10 @@ object UzCommands {
         if (w.isEmpty()) return null
         val b = w.map { it.bare }
         val rest = b.dropWhile { it in LEADS }.takeIf { it.isNotEmpty() && it.size < b.size }
-        return whole(all.map { it.bare }) ?: whole(b) ?: rest?.let { whole(it) } ?: bus(b) ?: nearest(b) ?: payload(w, b) ?: loose(b)
+        (whole(all.map { it.bare }) ?: whole(b) ?: rest?.let { whole(it) })?.let { return it }
+        // "Ranglarni aytma" is a phrase of its own, above. Any other "don't" is near the command it forbids.
+        if (Negation.ofUzbek(b)) return null
+        return bus(b) ?: nearest(b) ?: payload(w, b) ?: loose(b)
             ?: rest?.let { loose(it) }
     }
 
@@ -68,6 +71,9 @@ object UzCommands {
 
     /** Said before a command and not part of it: "qani, atrofga qara", "endi orqaga qayt". Some commands begin with one. */
     private val LEADS = setOf("qani", "endi", "hozir", "hosh", "keling", "kel", "bir", "tez")
+
+    /** Whether [text] tells the app not to do something ([Negation]). */
+    fun negated(text: String): Boolean = Negation.ofUzbek(words(text).map { it.bare })
 
     // Whole phrases --------------------------------------------------------------------------------------
 

@@ -130,6 +130,8 @@ sealed interface Announcement {
     data class OffRoute(override val text: String) : Announcement
     data class WrongWay(override val text: String) : Announcement
     data class Approach(override val text: String) : Announcement
+    /** The streets of the route are done; the place itself is still a way off them. */
+    data class RoadEnd(override val text: String) : Announcement
 }
 
 /**
@@ -158,6 +160,7 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
     private var wrongWaySaid = false
     private var behindFixes = 0
     private val approach = GoApproach().also { it.next(along.last() + endGap) }
+    private var roadEnded = false
 
     var finished = false
         private set
@@ -177,6 +180,11 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         }
         val p = project(at)
         val (offLine, myAlong) = nearest(p)
+        // From the end of the route to a place away from the street is not "off the route": a new route ends there too.
+        if (roadEnded && Beacon.distanceMetres(at, route.destination.point) <= endGap + ARRIVED_M) {
+            farFixes = 0
+            return null
+        }
         if (offLine > OFF_ROUTE_M) {
             farFixes++
             if (farFixes >= OFF_ROUTE_FIXES) {
@@ -191,6 +199,10 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         // Skip turns already behind the walker (a long GPS gap), silently.
         while (current < guided.size && along[guided[current].pointIndex] < myAlong - TURN_M) current++
         turn(nowMs, myAlong)?.let { return it }
+        if (!roadEnded && endGap > ARRIVED_M && along.last() - myAlong <= ROAD_END_M && current >= guided.size) {
+            roadEnded = true
+            return Announcement.RoadEnd(RoutePhrases.roadEnd(route.destination.name, endGap, side, lang))
+        }
         // After the last turn too: the destination on the way in.
         val remaining = max(0f, along.last() - myAlong) + endGap
         if (approach.next(remaining) != null) {
@@ -224,7 +236,10 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         return Announcement.WrongWay(RoutePhrases.wrongWay(lang))
     }
 
-    /** The next turn's announcement at [myAlong], if one is due and was not said in the last [REPEAT_MS]. */
+    /**
+     * The next turn's announcement at [myAlong], if one is due. "In 20 metres …" is not said twice within [REPEAT_MS];
+     * a "now" always is: two left turns 10 m apart are the same words, and the second was lost with its vibration.
+     */
     private fun turn(nowMs: Long, myAlong: Float): Announcement? {
         if (current >= guided.size) return null
         val step = guided[current]
@@ -241,6 +256,7 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
             }
             else -> null
         } ?: return null
+        if (announcement is Announcement.Turn) return announcement
         val last = saidAt[announcement.text]
         if (last != null && nowMs - last < REPEAT_MS) return null
         saidAt[announcement.text] = nowMs
@@ -333,6 +349,20 @@ class Navigator(private val route: Route, private val stepLengthM: Float?, priva
         const val PREPARE_M = 25f
         const val TURN_M = 5f
         const val ARRIVED_M = 15.0
+
+        /** The most that counts as arrived when the fix is rough, and the roughest fix to guide by at all. */
+        const val ARRIVED_ROUGH_M = 30.0
+        const val MAX_ACCURACY_M = 50f
+
+        /** This near the end of the line the streets are done. */
+        const val ROAD_END_M = 8f
+
+        /**
+         * How near counts as arrived with a fix good to [accuracyM]: without a limit a fix good to 120 m said "you have
+         * arrived" 90 m away. Null when the fix is too rough to tell.
+         */
+        fun arrivalRadius(accuracyM: Float): Double? =
+            if (accuracyM > MAX_ACCURACY_M) null else accuracyM.toDouble().coerceIn(ARRIVED_M, ARRIVED_ROUGH_M)
         const val OFF_ROUTE_M = 40f
         const val OFF_ROUTE_FIXES = 3
         const val REPEAT_MS = 10_000L
@@ -505,6 +535,25 @@ object RoutePhrases {
         if (lang == Lang.KO) return "$d 앞${side?.let { " ${sideKo(it)}" } ?: ""}에 ${Josa.iGa(name)} 있어요."
         return "$name in $d" + (side?.let { ", on your ${sideEn(it)}" } ?: "") + "."
     }
+
+    /** The route ends on the street and the place is [metres] further, off it. */
+    fun roadEnd(name: String, metres: Float, side: Side?, lang: Lang): String {
+        val d = WalkPhrases.far(metres.toDouble(), lang)
+        if (lang == Lang.UZ) return "Yo‘l shu yerda tugaydi. $name yana $d narida" + (side?.let { ", ${sideUz(it)} tomoningizda" } ?: "") + "."
+        if (lang == Lang.KO) return "길은 여기서 끝나요. ${name}까지 $d 더 가야 해요" + (side?.let { ", ${sideKo(it)}이에요" } ?: "") + "."
+        return "The route ends here. $name is $d further" + (side?.let { ", on your ${sideEn(it)}" } ?: "") + "."
+    }
+
+    /** No fix for a while: nothing about the way can be said until there is one. */
+    fun gpsLost(lang: Lang): String =
+        lang.pick(
+            "I lost the GPS signal. I can't guide you until it is back.",
+            "GPS 신호가 끊겼어요. 다시 잡힐 때까지 길을 안내할 수 없어요.",
+            "GPS signali yo‘qoldi. U qaytmaguncha yo‘l ko‘rsata olmayman.",
+        )
+
+    fun gpsBack(lang: Lang): String =
+        lang.pick("GPS is back, I guide you again.", "GPS가 다시 잡혔어요. 계속 안내할게요.", "GPS qaytdi, yana yo‘l ko‘rsataman.")
 
     fun wrongWay(lang: Lang): String =
         lang.pick(
@@ -814,6 +863,13 @@ sealed interface GoAnswer {
             "please", "that", "this", "one", "it", "the", "there", "thanks", "thank", "you", "lets", "let", "s", "is", "do",
             "곳", "거", "걸로", "으로", "로",
         )
+        private val PICK_FILLERS = setOf(
+            "number", "place", "option", "result", "choice", "to", "take", "me", "choose", "pick", "select", "want", "i", "would", "like", "a",
+            "번", "번째", "것", "것으로", "거로", "걸", "곳으로", "해줘", "주세요", "줘", "할게", "할게요", "선택", "요",
+        )
+        /** What may follow "두 번째": "두 번째로", "두 번째 걸로 해 줘". */
+        private val KO_ENDINGS = listOf("", "로", "요", "이요", "거", "것", "거요", "걸로", "거로", "것으로", "곳", "곳으로", "곳이요")
+            .flatMap { listOf(it, it + "해줘", it + "해주세요", it + "할게요", it + "가줘") }.toSet()
         private val OPTIONS = setOf("options", "option", "choices", "list", "results", "all", "목록", "전부", "모두")
         private val OPTION_FILLERS = setOf(
             "show", "me", "what", "are", "the", "available", "my", "them", "of", "read", "tell", "say", "which", "ones",
@@ -835,7 +891,10 @@ sealed interface GoAnswer {
             val words = clean.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
             if (words.isEmpty()) return Other(clean)
             val joined = words.joinToString("")
-            ORDINALS.forEachIndexed { i, names -> if (words.any { it in names } || names.any { it == joined }) return Pick(i) }
+            // "The second one", not "Second City Hospital": that is another place.
+            ORDINALS.forEachIndexed { i, names ->
+                if (names.any { joined.startsWith(it) && joined.removePrefix(it) in KO_ENDINGS } || words.any { it in names } && words.all { it in names || it in PICK_FILLERS || it in FILLERS || it in YES }) return Pick(i)
+            }
             // "two", "number two": a bare number, not a place that has one in its name ("One Mount").
             val counted = words.filter { it != "number" && it != "번" }
             if (counted.size == 1) NUMBERS.forEachIndexed { i, names -> if (counted[0] in names) return Pick(i) }

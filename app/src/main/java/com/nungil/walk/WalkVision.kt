@@ -35,12 +35,16 @@ import com.nungil.core.walk.DepthStatus
 import com.nungil.core.walk.FloorChange
 import com.nungil.core.walk.FloorConfirmer
 import com.nungil.core.walk.FloorReading
+import com.nungil.core.walk.FloorWarning
 import com.nungil.core.walk.GridGeometry
 import com.nungil.core.walk.GroundProfile
 import com.nungil.core.walk.GroundRule
 import com.nungil.core.walk.HazardConfirmer
+import com.nungil.core.walk.HazardPick
 import com.nungil.core.walk.HazardPolicy
+import com.nungil.core.walk.HazardSeen
 import com.nungil.core.walk.ObstacleName
+import com.nungil.core.walk.PhoneTilt
 import com.nungil.core.walk.SemanticGround
 import com.nungil.core.walk.Standpoint
 import com.nungil.core.walk.TrafficLightColor
@@ -56,8 +60,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** What one analysed frame found. [beepM] is the nearest thing straight ahead, for the beeps. */
-class WalkReport(val alerts: List<Alert>, val beepM: Float?, val depthWorking: Boolean)
+/** What one analysed frame found. [beepM] is the nearest thing straight ahead, for the beeps; [dropM] a way down at the feet. */
+class WalkReport(val alerts: List<Alert>, val beepM: Float?, val depthWorking: Boolean, val dropM: Float? = null)
 
 /**
  * Walk mode's worker thread: turns captures into alerts. Heavy work (detector, OCR, codes, saved
@@ -97,6 +101,11 @@ class WalkVision(
     private val approach = ApproachSpeed()
     private var lastFrameAt = 0L
     private val depthStatus = DepthStatus()
+    private val phoneTilt = PhoneTilt()
+
+    /** When the detector first failed in a row and when last; null while it works. */
+    private var blindSince: Long? = null
+    private var blindTriedAt = 0L
     private var clearSince: Long? = null
     private var clearOfferUntil = 0L
     private var grid = FloatArray(0)
@@ -151,7 +160,7 @@ class WalkVision(
                 val measuredM = gridM?.takeIf { DepthGrid.measured(it) }
                 val report = analyse(
                     bitmap = bitmap,
-                    detections = detect(bitmap),
+                    detect = { detect(bitmap) },
                     gridM = measuredM,
                     gridWidth = input.gridWidth,
                     gridHeight = input.gridHeight,
@@ -184,7 +193,7 @@ class WalkVision(
             try {
                 val report = analyse(
                     bitmap = bitmap,
-                    detections = frame.detections,
+                    detect = { frame.detections },
                     gridM = null,
                     gridWidth = 0,
                     gridHeight = 0,
@@ -224,9 +233,26 @@ class WalkVision(
         if (!closed) main.post { if (!closed) onReport(report) }
     }
 
+    /** [found] of the detector; empty when it fails, which is said and must never stop the warnings from depth. */
+    private fun detections(now: Long, alerts: MutableList<Alert>, found: () -> List<Detection>): List<Detection> {
+        val since = blindSince
+        if (since == null || now - blindTriedAt >= BLIND_RETRY_MS) {
+            try {
+                return found().also { blindSince = null }
+            } catch (e: Exception) {
+                Log.w(TAG, "walk detector failed", e)
+                blindTriedAt = now
+                if (since == null) blindSince = now
+            }
+        }
+        val round = (now - (blindSince ?: now)) / DepthStatus.REMIND_MS
+        alerts.add(Alert(AlertKind.DEPTH, "detector:$round", WalkPhrases.cannotRecognise(lang())))
+        return emptyList()
+    }
+
     private fun analyse(
         bitmap: Bitmap,
-        detections: List<Detection>,
+        detect: () -> List<Detection>,
         gridM: FloatArray?,
         gridWidth: Int,
         gridHeight: Int,
@@ -242,9 +268,6 @@ class WalkVision(
         here: Standpoint? = null,
         featureless: Boolean = false,
     ): WalkReport {
-        lastBitmap = bitmap
-        lastDetections = detections
-        lastAt = now
         val l = lang()
         val st = style()
         val alerts = ArrayList<Alert>()
@@ -267,6 +290,7 @@ class WalkVision(
                 null
             }
             val zones = DepthObstacles.read(gridM, gridWidth, gridHeight, geometry)
+            phoneTilt.update(now, geometry?.reachM, l)?.let { alerts.add(it) }
             val ahead = zones.first { it.zone == Zone.AHEAD }
             if (loggedFrames % LOG_EVERY == 0) {
                 Log.i(
@@ -313,7 +337,8 @@ class WalkVision(
             floor?.let { Log.i(TAG, "Walk floor: ${it.change} at %.2f m camH=%.2f pitch=%.0f°".format(it.distanceM, geometry?.cameraHeightM ?: -1f, Math.toDegrees(pitchRad.toDouble()))) }
             floor?.let {
                 val text = WalkPhrases.floor(it.change, it.distanceM, stepM, l)
-                alerts.add(Alert(AlertKind.FLOOR, "floor:${it.change}", text, topic = "floor", level = WalkPhrases.distanceLevel(it.distanceM, stepM), ahead = true))
+                val level = WalkPhrases.distanceLevel(it.distanceM, stepM)
+                alerts.add(Alert(AlertKind.FLOOR, FloorWarning.key(it.change, level), text, topic = "floor", level = level, ahead = true, critical = true))
             }
         } else if (depthExpected) {
             if (loggedFrames % LOG_EVERY == 0) Log.i(TAG, "Walk depth: none this frame (not tracking or not ready)")
@@ -329,19 +354,38 @@ class WalkVision(
             depthStatus.update(now, gridM != null && gridWidth > 0 && gridHeight > 0, tooDark, l, featureless)?.let { alerts.add(it) }
         }
 
+        // Walls and steps are told before the slow work: the detector, signs and names can take a second and more.
+        val dropM = FloorWarning.buzzM(floor)
+        if (aheadBlocked || floor != null) deliver(WalkReport(alerts.toList(), beep, gridM != null, dropM))
+        val detections = detections(now, alerts, detect)
+        lastBitmap = bitmap
+        lastDetections = detections
+        lastAt = now
+
         // Hazards: confirmed in 3 of the last 5 frames.
         val confirmed = confirmer.update(detections.filter { HazardPolicy.isHazard(it.label, it.score) }.map { it.label }.toSet())
         var hazardAhead = false
         for (label in confirmed) {
-            val best = detections.filter { it.label == label }.maxByOrNull { it.box.area } ?: continue
-            val zone = DepthGrid.zoneOf(best.box.centerX)
-            val d = gridM?.let { DepthGrid.medianIn(it, gridWidth, gridHeight, best.box) }
-            if (zone == Zone.AHEAD) {
-                hazardAhead = true
-                if (d != null) beep = minOf(beep ?: d, d)
+            val seen = detections.filter { it.label == label }.map { found ->
+                HazardSeen(DepthGrid.zoneOf(found.box.centerX), gridM?.let { DepthGrid.medianIn(it, gridWidth, gridHeight, found.box) }, found.box.area)
             }
-            val level = d?.let { WalkPhrases.distanceLevel(it, stepM) } ?: Alert.FAR
-            alerts.add(Alert(AlertKind.HAZARD, "hazard:$label:$zone", WalkPhrases.hazard(label, zone, d, stepM, st, l), topic = "hazard:$label", level = level, ahead = zone == Zone.AHEAD))
+            for (thing in HazardPick.of(seen)) {
+                val zone = thing.zone
+                val d = thing.metres
+                val isAhead = zone == Zone.AHEAD
+                if (isAhead) {
+                    hazardAhead = true
+                    if (d != null) beep = minOf(beep ?: d, d)
+                }
+                val level = d?.let { WalkPhrases.distanceLevel(it, stepM) } ?: Alert.FAR
+                alerts.add(
+                    Alert(
+                        AlertKind.HAZARD, "hazard:$label:$zone", WalkPhrases.hazard(label, zone, d, stepM, st, l),
+                        topic = HazardPick.topic(label, zone), level = level, ahead = isAhead,
+                        critical = isAhead && level <= Alert.CRITICAL_LEVEL,
+                    ),
+                )
+            }
         }
 
         if (!aheadBlocked) wallLevel = Int.MAX_VALUE
@@ -401,7 +445,7 @@ class WalkVision(
                 alerts.add(Alert(AlertKind.HAZARD, "obstacle:$en", WalkPhrases.obstacle(en, ko, l)))
             }
         }
-        return WalkReport(alerts, beep, gridM != null)
+        return WalkReport(alerts, beep, gridM != null, dropM)
     }
 
     /**
@@ -410,7 +454,7 @@ class WalkVision(
      */
     private fun wallAhead(d: Float, st: DirectionStyle, l: Lang): Alert {
         wallLevel = minOf(wallLevel, WalkPhrases.distanceLevel(d, stepM))
-        return Alert(AlertKind.HAZARD, "wall:ahead:$wallLevel", WalkPhrases.wall(Zone.AHEAD, d, stepM, st, l), urgent = wallLevel <= 1, ahead = true)
+        return Alert(AlertKind.HAZARD, "wall:ahead:$wallLevel", WalkPhrases.wall(Zone.AHEAD, d, stepM, st, l), urgent = wallLevel <= 1, ahead = true, critical = wallLevel <= Alert.CRITICAL_LEVEL)
     }
 
     // ---- models (worker thread) ------------------------------------------------------------------
@@ -503,6 +547,9 @@ class WalkVision(
     companion object {
         const val TAG = "Nungil"
         const val SIDE_WARN_M = 1.5f
+
+        /** A detector that failed is tried again this often, not with every frame. */
+        const val BLIND_RETRY_MS = 10_000L
         const val STAIRS_HIDE_WALL_M = 4f
         const val BEHIND_WALL_MARGIN_M = 0.2f
         const val CLEAR_AFTER_MS = 1_000L
